@@ -1,0 +1,22 @@
+# Dependencies & build artifacts
+node_modules/
+backend/dist/
+frontend/.next/
+frontend/out/
+*.tsbuildinfo
+
+# Local runtime state & immutable test uploads (keep folder cleanly via .gitkeep)
+backend/data/store.json
+backend/data/audit.json
+backend/data/uploads/
+
+# Large downloaded external reference datasets (~1.27 GB, reproducible via fetch_gmp_datasets.py)
+gmp_datasets/
+
+# Environment & OS files
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+Thumbs.db

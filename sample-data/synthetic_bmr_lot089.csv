@@ -1,0 +1,8 @@
+Step_ID,Process_Stage,Equipment_ID,Recorded_Value,Operator_Note,Calibration_Status,Timestamp
+1,Pesee Matieres Premiers (Amoxicilline 500 mg),EQ-BAL-01,250.0 kg,Lot API-AMX-2026-041 pese conforme,Valid (exp 2027-04-01),2026-12-01T08:15:00Z
+2,Melange Sec,EQ-MEL-02,15 min / 12 rpm,Homogeneite visuelle conforme,Valid (exp 2027-06-15),2026-12-01T09:05:00Z
+3,Granulation & Sechage,EQ-GRAN-01,Yield 98.4%,Humidite residuelle 1.2%,Valid (exp 2027-03-10),2026-12-01T11:20:00Z
+4,Compression Lot LOT-2026-089,EQ-PRES-02,120000 unites,Durete moyenne 88 N conforme,Valid (exp 2027-02-20),2026-12-01T13:10:00Z
+5,Controle Poids IPC (Balance Poste 04),EQ-BAL-04,502.1 mg,Balance utilisee pour verification IPC,Expired (exp 2026-11-15),2026-12-01T14:00:00Z
+6,Reglage Presse Compression,EQ-PRES-02,Arret 20 min,Note operateur manuscrite: reajustement presse non journalise 20 min suite vibration,Valid (exp 2027-02-20),2026-12-01T14:45:00Z
+7,Reconciliation Etiquettes Conditionnement,EQ-COND-01,120000 delivrees / 120000 justifiees,Utilisees 119200 + Retournees 650 + Detruites 150,Valid (exp 2027-05-01),2026-12-01T17:30:00Z

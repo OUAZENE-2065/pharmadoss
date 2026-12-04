@@ -1,0 +1,4 @@
+Wholesaler_Code,Wilaya_Region,Dispatched_Units,Returned_Units,Invoice_Ref,ANPP_Followup_Status
+DIST-ALG-001,Alger Centre (Grossiste Synthetique A),40000,35000,FAC-2026-1104,Relance envoyee
+DIST-ORN-002,Oran Ouest (Grossiste Synthetique B),25000,20000,FAC-2026-1109,Accuse recu
+DIST-CST-003,Constantine Est (Grossiste Synthetique C),15000,10000,FAC-2026-1112,En cours de collecte

@@ -1,0 +1,178 @@
+/* Design 1: Scholarly Journal & Sidenote Reader (Tufte / NEJM / eLife Academic Aesthetic) */
+:root {
+  color-scheme: light dark;
+  --paper: #fdfcf9;
+  --surface: #ffffff;
+  --margin-bg: #f6f4ee;
+  --ink: #1a1d21;
+  --ink-muted: #525860;
+  --rule-heavy: #1a1d21;
+  --rule-light: #d8d4ca;
+  --accent: #7a1c24; /* Academic Oxford Crimson */
+  --accent-link: #1c4e80;
+  --accent-on: #ffffff;
+  --highlight-bg: #fbf3d5;
+  --font-serif: "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #121316;
+    --surface: #181a1f;
+    --margin-bg: #1e2127;
+    --ink: #eae8e1;
+    --ink-muted: #a9adb5;
+    --rule-heavy: #d8d4ca;
+    --rule-light: #32363f;
+    --accent: #e07a82;
+    --accent-link: #7cb3e8;
+    --accent-on: #121316;
+    --highlight-bg: #352e16;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scrollbar-gutter: stable; }
+body {
+  margin: 0; font-family: var(--font-serif); font-size: 1rem; line-height: 1.65;
+  color: var(--ink); background: var(--paper);
+}
+
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important; clip-path: inset(50%) !important; overflow: hidden !important;
+  width: 1px !important; height: 1px !important; margin: -1px !important; padding: 0 !important; border: 0 !important; white-space: nowrap !important;
+}
+.skip-link:focus {
+  position: fixed; inset-block-start: 0.75rem; inset-inline-start: 0.75rem; z-index: 100;
+  padding: 0.5rem 1rem; background: var(--accent); color: var(--accent-on); font-family: var(--font-sans); font-weight: 700; text-decoration: none;
+}
+:where(a:any-link, button, input, select, summary, [tabindex]):focus-visible { outline: 2px solid var(--accent-link); outline-offset: 2px; }
+
+/* Journal Running Header */
+.journal-bar {
+  background: var(--surface); border-block-end: 1px solid var(--rule-light);
+  font-family: var(--font-sans); font-size: 0.8125rem; padding: 0.65rem 1.5rem;
+}
+.journal-bar-inner {
+  max-inline-size: 78rem; margin-inline: auto; display: flex; flex-wrap: wrap;
+  justify-content: space-between; align-items: center; gap: 0.75rem;
+}
+.journal-title { font-variant: small-caps; letter-spacing: 0.06em; font-weight: 700; color: var(--accent); }
+.journal-nav { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; }
+.journal-nav a { color: var(--accent-link); text-decoration: none; font-weight: 600; }
+.journal-nav a:hover { text-decoration: underline; }
+
+/* Manuscript + Sidenote Margin Grid */
+.article-grid {
+  max-inline-size: 78rem; margin-inline: auto; padding: 2rem 1.5rem 3rem;
+  display: grid; grid-template-columns: minmax(0, 44rem) minmax(17rem, 1fr); gap: 2.5rem; align-items: start;
+}
+
+.manuscript {
+  background: var(--surface); border: 1px solid var(--rule-light); padding: 2.25rem 2.5rem;
+}
+@media (max-width: 640px) { .manuscript { padding: 1.25rem; } }
+
+.manuscript-meta {
+  font-family: var(--font-sans); font-size: 0.75rem; text-transform: uppercase;
+  letter-spacing: 0.08em; color: var(--accent); font-weight: 700; margin-block-end: 0.5rem;
+}
+.manuscript h1 {
+  margin: 0; font-size: clamp(1.5rem, 1.25rem + 0.9vw, 2rem); line-height: 1.25; font-weight: 700; text-wrap: balance;
+}
+.authors {
+  margin: 0.65rem 0 0; font-family: var(--font-sans); font-size: 0.875rem; color: var(--ink-muted);
+}
+.abstract {
+  margin-block: 1.5rem; padding-block: 1rem; border-block: 1px solid var(--rule-light);
+  font-size: 0.9375rem;
+}
+.abstract strong { font-family: var(--font-sans); font-size: 0.8125rem; text-transform: uppercase; letter-spacing: 0.05em; }
+
+/* Module Selector Strip (Academic Section Tabs) */
+.section-tabs {
+  display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; border-block-end: 1px solid var(--rule-light);
+  margin-block-end: 1.5rem; font-family: var(--font-sans);
+}
+.section-tabs [role="tab"] {
+  position: relative; border: 0; background: transparent; padding: 0.5rem 0.15rem; min-block-size: 2.5rem;
+  font-family: inherit; font-size: 0.875rem; font-weight: 600; color: var(--ink-muted); cursor: pointer;
+}
+.section-tabs [role="tab"][aria-selected="true"] { color: var(--ink); }
+.section-tabs [role="tab"][aria-selected="true"]::after {
+  content: ""; position: absolute; inset: auto 0 0; border-block-end: 2px solid var(--accent);
+}
+
+.manuscript h2 { margin: 1.5rem 0 0.6rem; font-size: 1.2rem; border-block-end: 1px solid var(--rule-light); padding-block-end: 0.25rem; }
+.manuscript p { margin: 0 0 1rem; text-wrap: pretty; }
+
+/* Inline Clickable Provenance Citations */
+.cite-btn {
+  display: inline; border: 0; background: transparent; padding: 0 0.15rem;
+  font-family: var(--font-mono); font-size: 0.75rem; font-weight: 700;
+  color: var(--accent-link); vertical-align: super; cursor: pointer; text-decoration: underline;
+}
+
+/* LaTeX Booktabs Table */
+.table-wrapper { overflow: auto; max-inline-size: 100%; container-type: inline-size; margin-block: 1.25rem; }
+table.booktabs {
+  inline-size: 100%; border-collapse: collapse; font-family: var(--font-sans); font-size: 0.875rem;
+  border-block-start: 2px solid var(--rule-heavy); border-block-end: 2px solid var(--rule-heavy);
+}
+table.booktabs caption {
+  text-align: start; font-family: var(--font-serif); font-size: 0.9375rem; margin-block-end: 0.5rem; color: var(--ink);
+}
+table.booktabs th, table.booktabs td { padding: 0.55rem 0.65rem; text-align: start; }
+table.booktabs thead th { border-block-end: 1px solid var(--rule-heavy); font-weight: 700; }
+table.booktabs tbody tr:hover { background: var(--margin-bg); }
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.table-note { font-family: var(--font-sans); font-size: 0.75rem; color: var(--ink-muted); margin-block-start: 0.4rem; }
+
+@container (inline-size < 480px) {
+  table.booktabs, table.booktabs thead, table.booktabs tbody, table.booktabs tr, table.booktabs th, table.booktabs td { display: block; }
+  table.booktabs thead { display: none; }
+  table.booktabs tr { border-block-end: 1px solid var(--rule-light); padding-block: 0.4rem; }
+  table.booktabs td::before { content: attr(data-label) ": "; font-weight: 700; color: var(--ink-muted); }
+}
+
+/* Publication Figure */
+figure.pub-fig { margin: 1.5rem 0; padding-block: 0.75rem; border-block: 1px solid var(--rule-light); }
+figure.pub-fig svg { display: block; inline-size: 100%; block-size: auto; }
+figure.pub-fig figcaption { font-family: var(--font-sans); font-size: 0.8125rem; color: var(--ink-muted); margin-block-start: 0.5rem; }
+
+/* Right Sidenote & Source-Evidence Margin */
+.sidenotes { position: sticky; inset-block-start: 1.25rem; display: flex; flex-direction: column; gap: 1rem; font-family: var(--font-sans); }
+.sidenote-card {
+  background: var(--margin-bg); border: 1px solid var(--rule-light); border-inline-start: 3px solid var(--accent);
+  padding: 1rem 1.125rem; font-size: 0.8125rem;
+}
+.sidenote-card.is-highlighted { background: var(--highlight-bg); }
+.sidenote-card h3 { margin: 0 0 0.4rem; font-family: var(--font-serif); font-size: 0.95rem; }
+.sidenote-meta { font-family: var(--font-mono); font-size: 0.75rem; color: var(--ink-muted); margin-block-end: 0.5rem; }
+
+.btn-scholar {
+  display: inline-flex; align-items: center; justify-content: center; min-block-size: 2.375rem;
+  padding: 0.35rem 0.85rem; border: 1px solid var(--rule-heavy); background: var(--surface);
+  color: var(--ink); font-family: var(--font-sans); font-size: 0.8125rem; font-weight: 600; cursor: pointer; text-decoration: none;
+}
+.btn-scholar.primary { background: var(--accent); color: var(--accent-on); border-color: var(--accent); }
+
+dialog {
+  border: 2px solid var(--rule-heavy); background: var(--surface); color: var(--ink);
+  max-inline-size: min(34rem, 92dvw); padding: 1.5rem; font-family: var(--font-sans);
+}
+dialog::backdrop { background: rgb(26 29 33 / 0.55); }
+.field { display: flex; flex-direction: column; gap: 0.25rem; margin-block-start: 0.75rem; font-size: 0.8125rem; }
+.field input { min-block-size: 2.375rem; padding: 0.35rem 0.6rem; border: 1px solid var(--rule-heavy); background: var(--paper); color: var(--ink); font-family: inherit; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-block-start: 1.25rem; }
+
+@media (max-width: 960px) {
+  .article-grid { grid-template-columns: 1fr; }
+  .sidenotes { position: static; }
+}
+@media (forced-colors: active) {
+  .manuscript, .sidenote-card, dialog { border: 1px solid CanvasText; }
+  .section-tabs [role="tab"][aria-selected="true"]::after { border-block-end-color: Highlight; }
+}

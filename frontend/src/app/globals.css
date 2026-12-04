@@ -1,0 +1,109 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Centralized Brand & Theme Variables (swap in < 2 minutes for rebranding) */
+:root {
+  --brand-primary: #17363b;
+  --brand-primary-hover: #21464a;
+  --brand-primary-active: #2c5355;
+  --brand-accent: #17675d;
+  --brand-accent-hover: #115149;
+
+  --ink-on-primary: #ffffff;
+  --ink-on-primary-muted: #afc4c4;
+  --ink-on-primary-accent: #b9ded1;
+  --border-on-primary: rgb(255 255 255 / 0.16);
+  --surface-on-primary: rgb(255 255 255 / 0.06);
+
+  --bg-canvas: #f3f5f3;
+  --bg-surface: #ffffff;
+  --bg-paper: #fffefa;
+  --bg-subtle: #edf4f0;
+  --bg-subtle-hover: #dfece5;
+  --bg-chip: #eaf1f4;
+  --bg-chip-hover: #d8e6ec;
+  --bg-scrim: rgb(23 54 59 / 0.48);
+
+  --bg-amber-soft: #fff4db;
+  --border-amber-soft: #f0d796;
+  --bg-amber-highlight: #fff0bd;
+  --bg-amber-cell: #ffe08a;
+  --border-amber-strong: #b78a2d;
+
+  --bg-danger-soft: #fdf2f2;
+  --border-danger-soft: #e6b3b3;
+  --bg-danger-badge: #fde2e2;
+
+  --bg-success-soft: #e9f6ef;
+  --border-success-soft: #b9ded1;
+
+  --border-subtle: #dce4e0;
+
+  --ink-primary: #17363b;
+  --ink-muted: #5c7074;
+  --ink-chip: #305d78;
+  --ink-amber: #805b16;
+  --ink-danger: #9f2c2c;
+  --ink-success: #146342;
+
+  --focus-ring: #0b57d0;
+  --focus-ring-on-dark: #b9ded1;
+
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", Menlo, Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+}
+
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  inline-size: 1px !important;
+  block-size: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+body:has(dialog:modal) {
+  overflow: hidden;
+}
+
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background: var(--bg-scrim);
+  overscroll-behavior: contain;
+}
+
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.sidebar-theme :where(button, a, select, input):focus-visible {
+  outline: 3px solid var(--focus-ring-on-dark);
+  outline-offset: 2px;
+}
+
+input:user-invalid,
+select:user-invalid,
+textarea:user-invalid {
+  border-color: var(--ink-danger);
+  background-color: var(--bg-danger-soft);
+}

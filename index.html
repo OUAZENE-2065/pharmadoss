@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Academic Pharmaceutical GMP Workbench — 3 Designs</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --paper: #fdfcf9; --surface: #ffffff; --ink: #1a1d21; --muted: #525860;
+      --rule: #d8d4ca; --rule-heavy: #1a1d21; --accent: #7a1c24; --link: #1c4e80;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #121316; --surface: #181a1f; --ink: #eae8e1; --muted: #a9adb5;
+        --rule: #32363f; --rule-heavy: #d8d4ca; --accent: #e07a82; --link: #7cb3e8;
+      }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Palatino Linotype", "Book Antiqua", Georgia, serif; line-height: 1.65; background: var(--paper); color: var(--ink); padding: 2.5rem 1.25rem; }
+    main { max-inline-size: 56rem; margin-inline: auto; background: var(--surface); border: 1px solid var(--rule); padding: 2.25rem 2.5rem; }
+    @media (max-width: 640px) { main { padding: 1.25rem; } }
+    .eyebrow { font-family: system-ui, sans-serif; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); font-weight: 700; }
+    h1 { margin: 0.25rem 0 0.5rem; font-size: clamp(1.45rem, 1.2rem + 0.8vw, 1.95rem); line-height: 1.25; }
+    .lead { margin: 0 0 1.5rem; color: var(--muted); }
+    table { inline-size: 100%; border-collapse: collapse; font-family: system-ui, sans-serif; font-size: 0.875rem; border-block: 2px solid var(--rule-heavy); }
+    th, td { padding: 0.75rem 0.65rem; text-align: start; border-block-end: 1px solid var(--rule); vertical-align: top; }
+    thead th { border-block-end: 1px solid var(--rule-heavy); font-weight: 700; }
+    a.open-link { color: var(--link); font-weight: 700; text-decoration: underline; white-space: nowrap; }
+    .note { margin-block-start: 1.25rem; font-family: system-ui, sans-serif; font-size: 0.8125rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="eyebrow">Algerian GMP Quality Documentation · Decree No. 22-247 · Law No. 26-02</div>
+    <h1>Three Academic UI &amp; UX Designs for Pharmacists</h1>
+    <p class="lead">Each design adopts a scholarly, print-inspired scientific aesthetic (booktabs tables, serif prose, inline provenance citations, and zero dashboard clutter) tailored to how a <em>Pharmacien Responsable</em> reviews evidence and signs off records.</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Design Concept</th>
+          <th scope="col">Academic Paradigm &amp; UX Flow</th>
+          <th scope="col">Open</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>1. Scholarly Journal &amp; Sidenote Reader</strong><br><small>NEJM / eLife / Tufte style</small></td>
+          <td>Manuscript + synchronized Sidenote Margin. Click inline citations (<code>[1]</code>, <code>[2]</code>) in the left paper to highlight the exact source cell/PDF excerpt on the right.</td>
+          <td><a class="open-link" href="design-1-clinical-cockpit.html">Open Design 1 →</a></td>
+        </tr>
+        <tr>
+          <td><strong>2. Official Pharmacopoeia Compendium</strong><br><small>Ph. Eur. / ANPP 3-column reader</small></td>
+          <td>Left section outline (<code>§1–§7</code>), center numbered legal-technical clauses &amp; <em>recoupement</em> tables, right Critical Apparatus with Decree 22-247 &amp; Law 26-02 texts.</td>
+          <td><a class="open-link" href="design-2-regulatory-dossier.html">Open Design 2 →</a></td>
+        </tr>
+        <tr>
+          <td><strong>3. Reproducible Biostatistics Notebook</strong><br><small>Quarto / R-Markdown computable paper</small></td>
+          <td>Transparent deterministic calculation blocks (inputs → formula → output), Data Completeness Pre-Flight Gate, Shewhart SPC &amp; ASTM E691 publication figures.</td>
+          <td><a class="open-link" href="design-3-traceability-bento.html">Open Design 3 →</a></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p class="note"><strong>Architectural Rule:</strong> Deterministic core computes checks and statistics; narrative drafting cites retrieved records only; the authorized pharmacist retains sole approval and signature authority.</p>
+  </main>
+</body>
+</html>

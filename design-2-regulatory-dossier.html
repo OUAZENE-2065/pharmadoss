@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Design 2: Compendium Officinal BPF | Lecteur Réglementaire</title>
+  <link rel="stylesheet" href="design-2.css">
+</head>
+<body>
+  <a href="#clause-main" class="skip-link visually-hidden">Aller au texte de la monographie</a>
+
+  <header class="compendium-header">
+    <div>
+      <div class="edition">Compendium Pharmaceutique · Décret Exécutif n° 22-247 · Loi n° 26-02</div>
+      <h1>Monographie de Libération, Recoupement &amp; Rappel de Lot</h1>
+    </div>
+    <nav class="header-links" aria-label="Navigation des designs">
+      <a href="index.html">Index</a>
+      <a href="design-1-clinical-cockpit.html">Design 1 (Journal)</a>
+      <a href="design-3-traceability-bento.html">Design 3 (Cahier Statistique)</a>
+      <button type="button" class="btn btn-primary" id="open-sign-btn">Visa du Pharmacien</button>
+    </nav>
+  </header>
+
+  <div class="reader-shell">
+    <!-- Col 1: Compendium Outline -->
+    <nav class="toc-col" aria-label="Sommaire des 7 modules">
+      <h2>Sommaire des Modules</h2>
+      <ol>
+        <li><button type="button" data-sec="s1" aria-pressed="true">Dossier de lot (BMR)</button></li>
+        <li><button type="button" data-sec="s2" aria-pressed="false">Dossier QC &amp; CoA</button></li>
+        <li><button type="button" data-sec="s3" aria-pressed="false">Transfert analytique</button></li>
+        <li><button type="button" data-sec="s4" aria-pressed="false">Déviations, OOS &amp; CAPA</button></li>
+        <li><button type="button" data-sec="s5" aria-pressed="false">Procédures (SOP)</button></li>
+        <li><button type="button" data-sec="s6" aria-pressed="false">Revue annuelle (APQR)</button></li>
+        <li><button type="button" data-sec="s7" aria-pressed="false">Rappel &amp; retrait (ANPP)</button></li>
+      </ol>
+    </nav>
+
+    <!-- Col 2: Numbered Monograph Clauses -->
+    <main id="clause-main" class="clause-col" tabindex="-1">
+      <div class="clause-num" id="sec-num">SECTION 1 · PRIORITÉ PHASE 1</div>
+      <h2 id="sec-title">1. Compilation et Audit du Dossier de Lot (BMR)</h2>
+      <p id="sec-intro">Conformément aux articles 15 à 18 du Décret Exécutif n° 22-247, les données structurées issues des exports ERP/MES sont vérifiées de façon déterministe avant toute présentation au pharmacien. Le rapport d'exceptions remplace la liste de contrôle séparée <button type="button" class="inline-cite" data-app="a1">[Art. 1]</button>.</p>
+
+      <div tabindex="0" role="region" aria-labelledby="c-cap" class="table-wrapper">
+        <table class="booktabs">
+          <caption id="c-cap" class="visually-hidden">Tableau de vérification réglementaire</caption>
+          <thead>
+            <tr><th scope="col">Clause / Contrôle</th><th scope="col">Valeur Observée</th><th scope="col">Constat</th><th scope="col">Source</th></tr>
+          </thead>
+          <tbody id="clause-rows"></tbody>
+        </table>
+      </div>
+
+      <h3>1.2 Exigences de traçabilité (ALCOA+)</h3>
+      <p>Chaque chiffre affiché porte l'identifiant du fichier source, la cellule ou page et sa version. Toute correction manuelle conserve la valeur d'origine dans la piste d'audit horodatée <button type="button" class="inline-cite" data-app="a2">[Loi 26-02]</button>.</p>
+    </main>
+
+    <!-- Col 3: Critical Apparatus & Primary Sources -->
+    <aside class="apparatus-col" aria-label="Apparat critique et sources primaires">
+      <h2>Apparat Critique &amp; Preuves</h2>
+      <div class="apparatus-block">
+        <strong id="app-title">Référence active : [Art. 1]</strong>
+        <p id="app-text"><code>ERP_BMR_Export_0412.xlsx · Cellule F42</code> — Écart de réconciliation d'étiquettes (97.1% vs seuil ≥ 98.0%). Signalé uniquement dans le rapport d'exceptions pour décision du pharmacien.</p>
+      </div>
+      <div class="apparatus-block">
+        <strong>Base Légale Algérienne</strong>
+        <p><strong>Décret 22-247 (30 juin 2022) :</strong> Cadre obligatoire des BPF pour les produits à usage humain.</p>
+        <p><strong>Loi 26-02 (17 fév. 2026) :</strong> Abroge la loi 15-04 ; seule la signature électronique qualifiée équivaut à la signature manuscrite (Art. 7).</p>
+      </div>
+      <div class="apparatus-block">
+        <strong>Limites du Système (Annexe 22)</strong>
+        <p>Le logiciel ne libère aucun lot, n'affirme aucune cause racine et exclut la sérialisation/EPCIS du périmètre initial.</p>
+      </div>
+    </aside>
+  </div>
+
+  <dialog id="sign-dialog" aria-labelledby="sh" closedby="any">
+    <h2 id="sh">Visa du Pharmacien Responsable</h2>
+    <p>En application de la Loi n° 26-02 et du Décret 22-247, l'approbation finale demeure exclusivement humaine.</p>
+    <form method="dialog"><div class="dialog-actions"><button type="submit" class="btn btn-primary">Fermer</button></div></form>
+  </dialog>
+
+  <script>
+    const SECTIONS = {
+      s1: { num: "SECTION 1 · PRIORITÉ PHASE 1", title: "1. Compilation et Audit du Dossier de Lot (BMR)", intro: "Les exports ERP/MES sont contrôlés par des règles déterministes (champs vides, ordre chronologique, validité d'étalonnage). Seules les exceptions nécessitant un jugement humain sont présentées.", rows: [
+        ["Réconciliation étiquettes", "97.1% (< 98.0%)", "flag-warn", "Exception à juger", "packaging_reconcil.csv · L.42"],
+        ["Étalonnage Mélangeur M-04", "Valide au 2026-09-30", "flag-ok", "Conforme", "calib_log.xlsx · C8"],
+        ["Pesée manuscrite (Phase 2)", "402.5 mg (72% OCR)", "flag-alert", "Non vérifié", "bmr_scan.pdf · p.7"]
+      ]},
+      s2: { num: "SECTION 2 · CONTRÔLE ANALYTIQUE", title: "2. Dossier du Laboratoire QC et CoA (Recoupement)", intro: "Le système recoupe les résultats calculés avec ceux du LIMS sans jamais écraser silencieusement un résultat validé.", rows: [
+        ["Dosage HPLC (Recoupement)", "LIMS 99.1% vs 98.4%", "flag-alert", "Écart −0.7% signalé", "lims_assay.csv · L.12"],
+        ["Table d'échantillonnage ANPP", "Note 23 (01 juin 2025)", "flag-ok", "Texte à vérifier", "ANPP_Note_23.pdf"]
+      ]},
+      s3: { num: "SECTION 3 · PHASE 3", title: "3. Transfert de Méthodes Analytiques", intro: "Le responsable scientifique verrouille les critères d'acceptation avant l'examen des jeux de données appariés des laboratoires d'origine et receveur.", rows: [
+        ["Reproductibilité interlabo", "%RSD 1.84% (≤ 2.0%)", "flag-ok", "Critère respecté", "ILS_ASTM_E691.csv"]
+      ]},
+      s4: { num: "SECTION 4 · PRIORITÉ PHASE 1", title: "4. Déviations, OOS et CAPA (Hypothèses Uniquement)", intro: "Chronologie déterministe et analyse d'impact sur les lots partageant la même matière première. La cause racine reste vide ou libellée « hypothèses à examiner ».", rows: [
+        ["Impact généalogie API-991", "2 lots liés (0410, 0411)", "flag-warn", "Impact à évaluer", "erp_genealogy.csv"],
+        ["Cause racine suggérée", "Hypothèse CVC +62% HR", "flag-alert", "Décision Pharmacien", "BMS_HVAC_Log.csv"]
+      ]},
+      s5: { num: "SECTION 5 · GOUVERNANCE", title: "5. Procédures Opératoires Standardisées (SOP)", intro: "Vérificateur déterministe des références croisées et comparateur de révisions ancrés dans le Décret 22-247.", rows: [
+        ["Vérification références", "SOP-QC-014 -> FRM-09", "flag-alert", "Référence cassée", "SOP_QC_014_v3.docx"]
+      ]},
+      s6: { num: "SECTION 6 · REVUE ANNUELLE", title: "6. Revue Annuelle de Qualité Produit (APQR / RQP)", intro: "Un contrôle de complétude bloque la sortie finale si des données manquent. Les indices Cpk/Ppk affichent un avertissement lorsque l'effectif de lots est faible.", rows: [
+        ["Contrôle de complétude", "18/19 lots complets", "flag-alert", "Sortie bloquée", "erp_batch_master.csv"],
+        ["Indice Cpk", "1.38 (n=18)", "flag-warn", "Avertissement effectif", "LIMS_APQR_2026.csv"]
+      ]},
+      s7: { num: "SECTION 7 · POST-LIBÉRATION", title: "7. Rappel et Retrait de Lots (Guide ANPP)", intro: "Les classes de gravité suivent le Guide ANPP Gd-DVIV01/V01 (18 janv. 2026) et la Note 09-2026. La notification officielle est remplie de manière déterministe.", rows: [
+        ["Réconciliation quantités", "10 000 = 1 200+8 650+150", "flag-ok", "Équilibre vérifié", "wms_dispatch_0412.csv"]
+      ]}
+    };
+
+    function renderSec(k) {
+      const s = SECTIONS[k];
+      document.getElementById("sec-num").textContent = s.num;
+      document.getElementById("sec-title").textContent = s.title;
+      document.getElementById("sec-intro").textContent = s.intro;
+      document.getElementById("clause-rows").innerHTML = s.rows.map(r => `
+        <tr>
+          <th scope="row">${r[0]}</th>
+          <td class="num">${r[1]}</td>
+          <td class="${r[2]}">${r[3]}</td>
+          <td><code>${r[4]}</code></td>
+        </tr>
+      `).join("");
+    }
+    renderSec("s1");
+
+    document.querySelectorAll("[data-sec]").forEach(b => b.addEventListener("click", () => {
+      document.querySelectorAll("[data-sec]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+      renderSec(b.dataset.sec);
+    }));
+
+    const APP = {
+      a1: ["Référence active : [Art. 1]", "Décret Exécutif n° 22-247, Art. 15–18 : obligation de traçabilité documentaire et d'évaluation qualité avant libération."],
+      a2: ["Référence active : [Loi 26-02]", "Loi n° 26-02 du 17 fév. 2026 (JORADP n° 14), Art. 7 : seule la signature électronique qualifiée est assimilée à la signature manuscrite."]
+    };
+    document.querySelectorAll("[data-app]").forEach(b => b.addEventListener("click", () => {
+      const a = APP[b.dataset.app];
+      document.getElementById("app-title").textContent = a[0];
+      document.getElementById("app-text").textContent = a[1];
+    }));
+
+    document.getElementById("open-sign-btn").addEventListener("click", () => document.getElementById("sign-dialog").showModal());
+  </script>
+</body>
+</html>

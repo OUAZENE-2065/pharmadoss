@@ -1,0 +1,104 @@
+/* Design 3: Reproducible Biostatistics Notebook (Quarto / eLife / R-Markdown Academic Paper) */
+:root {
+  color-scheme: light dark;
+  --page: #fbfbfa;
+  --paper: #ffffff;
+  --chunk: #f4f4f1;
+  --ink: #1f2328;
+  --muted: #57606a;
+  --rule: #d0d7de;
+  --rule-heavy: #24292f;
+  --navy: #1b3b6f;
+  --navy-on: #ffffff;
+  --crimson: #8b1e24;
+  --font-serif: Georgia, "Times New Roman", serif;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0f1114;
+    --paper: #16181d;
+    --chunk: #1e2128;
+    --ink: #e6edf3;
+    --muted: #9aa4b2;
+    --rule: #30363d;
+    --rule-heavy: #c9d1d9;
+    --navy: #79b8ff;
+    --navy-on: #0d1117;
+    --crimson: #f97583;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scrollbar-gutter: stable; }
+body { margin: 0; font-family: var(--font-serif); font-size: 0.96875rem; line-height: 1.65; color: var(--ink); background: var(--page); }
+
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important; clip-path: inset(50%) !important; overflow: hidden !important;
+  width: 1px !important; height: 1px !important; margin: -1px !important; padding: 0 !important; border: 0 !important; white-space: nowrap !important;
+}
+.skip-link:focus { position: fixed; inset-block-start: 0.75rem; inset-inline-start: 0.75rem; z-index: 100; padding: 0.5rem 1rem; background: var(--navy); color: var(--navy-on); font-family: var(--font-sans); font-weight: 700; text-decoration: none; }
+:where(a:any-link, button, input, select, summary, [tabindex]):focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+
+.nb-shell { max-inline-size: 62rem; margin-inline: auto; padding: 2rem 1.5rem 3rem; }
+.nb-paper { background: var(--paper); border: 1px solid var(--rule); padding: 2.5rem 3rem; }
+@media (max-width: 640px) { .nb-paper { padding: 1.25rem; } }
+
+.nb-top {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.75rem;
+  font-family: var(--font-sans); font-size: 0.8125rem; color: var(--muted);
+  border-block-end: 1px solid var(--rule); padding-block-end: 0.75rem; margin-block-end: 1.5rem;
+}
+.nb-top a { color: var(--navy); text-decoration: none; font-weight: 600; }
+
+.nb-paper h1 { margin: 0; font-size: clamp(1.5rem, 1.2rem + 0.9vw, 1.95rem); line-height: 1.25; }
+.subtitle { font-family: var(--font-sans); font-size: 0.875rem; color: var(--muted); margin: 0.4rem 0 1.25rem; }
+
+/* Pre-Flight Completeness Notice (Scholarly Footnote Callout) */
+.gate-callout {
+  border-inline-start: 3px solid var(--crimson); background: var(--chunk);
+  padding: 0.85rem 1rem; margin-block: 1.25rem; font-family: var(--font-sans); font-size: 0.84375rem;
+}
+
+.nb-paper h2 { margin: 2rem 0 0.65rem; font-size: 1.2rem; border-block-end: 1px solid var(--rule); padding-block-end: 0.25rem; }
+.nb-paper p { margin: 0 0 0.9rem; text-wrap: pretty; }
+
+/* Reproducible Formula / Rule Block (Like Quarto / R Markdown Chunk) */
+.calc-chunk {
+  background: var(--chunk); border: 1px solid var(--rule); padding: 0.85rem 1rem;
+  margin-block: 1rem; font-family: var(--font-mono); font-size: 0.8125rem;
+}
+.calc-chunk .chunk-label {
+  display: flex; justify-content: space-between; font-family: var(--font-sans); font-size: 0.75rem;
+  color: var(--muted); margin-block-end: 0.4rem; font-weight: 600;
+}
+
+figure.nb-fig { margin: 1.5rem 0; }
+figure.nb-fig svg { display: block; inline-size: 100%; block-size: auto; border: 1px solid var(--rule); background: var(--page); padding: 0.5rem; }
+figure.nb-fig figcaption { font-family: var(--font-sans); font-size: 0.8125rem; color: var(--muted); margin-block-start: 0.5rem; }
+
+.table-wrapper { overflow: auto; max-inline-size: 100%; container-type: inline-size; margin-block: 1.25rem; }
+table.booktabs {
+  inline-size: 100%; border-collapse: collapse; font-family: var(--font-sans); font-size: 0.84375rem;
+  border-block-start: 2px solid var(--rule-heavy); border-block-end: 2px solid var(--rule-heavy);
+}
+table.booktabs th, table.booktabs td { padding: 0.55rem 0.65rem; text-align: start; }
+table.booktabs thead th { border-block-end: 1px solid var(--rule-heavy); font-weight: 700; }
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; min-block-size: 2.375rem;
+  padding: 0.35rem 0.85rem; border: 1px solid var(--rule-heavy); background: var(--paper); color: var(--ink);
+  font-family: var(--font-sans); font-size: 0.8125rem; font-weight: 600; cursor: pointer; text-decoration: none;
+}
+.btn-primary { background: var(--navy); color: var(--navy-on); border-color: var(--navy); }
+
+dialog { border: 2px solid var(--rule-heavy); background: var(--paper); color: var(--ink); max-inline-size: min(34rem, 92dvw); padding: 1.5rem; font-family: var(--font-sans); }
+dialog::backdrop { background: rgb(15 17 20 / 0.55); }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-block-start: 1.25rem; }
+
+@media (forced-colors: active) {
+  .nb-paper, .calc-chunk, dialog { border: 1px solid CanvasText; }
+}

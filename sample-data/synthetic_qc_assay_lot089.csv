@@ -1,0 +1,6 @@
+Sample_ID,Test_Parameter,Specification_Limit,LIMS_Measured_Value,Unit,Analytical_Method,Verification_Status
+SMP-089-01,Aspect & Identification (IR),Conforme spec AMM,Conforme,Qualitative,AM-AMX-001 v2.0,PASS
+SMP-089-02,Dosage Principe Actif (HPLC),95.0 - 105.0,99.4,%,AM-AMX-002 v3.1,PASS
+SMP-089-03,Dissolution a 30 min,Q >= 80,74.0,%,AM-AMX-004 v3.1,OOS_FLAGGED
+SMP-089-04,Teneur en Eau (Karl Fischer),<= 1.5,0.6,%,AM-AMX-005 v1.4,PASS
+SMP-089-05,Uniformite de Masse,AV <= 15.0,7.8,AV,Ph. Eur. 2.9.40,PASS
