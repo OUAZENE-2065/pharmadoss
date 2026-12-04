@@ -410,7 +410,7 @@ export function buildGmpDossierPdf(run: StoredRun, auditTrail: AuditEventRecord[
       .fontSize(8.5)
       .fillColor(COLORS.primary)
       .text(
-        `Signed By: ${run.signed_by?.name || 'N/A'} (${run.signed_by?.role || 'N/A'})   |   Timestamp: ${run.signed_at || 'N/A'}`,
+        `Confirmed By: ${run.signed_by?.name || 'N/A'} (${run.signed_by?.role || 'N/A'})   |   Timestamp: ${run.signed_at || 'N/A'}`,
         PAGE_LEFT + 12,
         y + 26,
         { width: CONTENT_WIDTH - 24 },

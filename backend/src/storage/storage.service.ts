@@ -243,9 +243,7 @@ export class StorageService implements OnModuleInit {
     // .docx or plain text fallback preview
     let textPreview = '';
     if (ext === '.docx') {
-      const raw = buffer.toString('utf-8');
-      const stripped = raw.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-      textPreview = stripped.slice(0, 4000) || '[DOCX binary stored immutably — preview text unavailable]';
+      textPreview = `Stored .docx Word document (${fileMeta.size_bytes} bytes). Original binary preserved immutably; raw ZIP/XML text preview disabled to prevent binary garbling.`;
     } else {
       textPreview = buffer.toString('utf-8').slice(0, 6000);
     }

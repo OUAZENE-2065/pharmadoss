@@ -236,7 +236,9 @@ export function TwoPaneViewer({
     }
   };
 
-  const localizedRunStatus = STATUS_LABELS[run.status]?.[locale] || run.status;
+  const localizedRunStatus = run.review_confirmed
+    ? t.reviewConfirmedBadge
+    : STATUS_LABELS[run.status]?.[locale] || run.status;
   const moduleTitle = moduleDef
     ? `${moduleDef.code} · ${locale === 'fr' ? moduleDef.titleFr : moduleDef.titleEn}`
     : run.module_id;
@@ -428,7 +430,7 @@ export function TwoPaneViewer({
                           : 'border-[var(--border-amber-soft)] bg-[var(--bg-amber-soft)]'
                       }`}
                     >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-nowrap items-start justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className={`rounded px-2 py-0.5 text-[10px] font-bold ${severityStyle}`}>
                             {severityText}
@@ -442,7 +444,7 @@ export function TwoPaneViewer({
                         <button
                           type="button"
                           onClick={() => jumpToSource(ex.source_ref)}
-                          className="rounded bg-[var(--bg-chip)] px-2 py-1 text-[11px] font-semibold text-[var(--ink-chip)] hover:bg-[var(--bg-chip-hover)]"
+                          className="shrink-0 whitespace-nowrap rounded bg-[var(--bg-chip)] px-2 py-1 text-[11px] font-semibold text-[var(--ink-chip)] hover:bg-[var(--bg-chip-hover)]"
                         >
                           <span aria-hidden="true">↗ </span>
                           {t.viewSourceBtn} ({ex.source_ref.location})
@@ -664,6 +666,9 @@ export function TwoPaneViewer({
                           cl={Number(chart.cl || 99.6)}
                           lcl={Number(chart.lcl || 96.0)}
                           points={(chart.points as unknown[]).map((p) => Number(p))}
+                          period={typeof chart.period === 'string' ? chart.period : undefined}
+                          sampleSize={typeof chart.sampleSize === 'number' ? chart.sampleSize : undefined}
+                          exclusions={typeof chart.exclusions === 'string' ? chart.exclusions : undefined}
                         />
                       ) : null,
                     )}
@@ -868,13 +873,13 @@ export function TwoPaneViewer({
             {run.review_confirmed ? (
               <>
                 <a
-                  href={`${APP_CONFIG.apiBaseUrl}/api/runs/${run.run_id}/export?format=pdf`}
+                  href={`${APP_CONFIG.apiBaseUrl}/api/runs/${run.run_id}/export?format=pdf&userId=${encodeURIComponent(activePersona.id)}&userName=${encodeURIComponent(activePersona.name)}&userRole=${encodeURIComponent(activePersona.role)}`}
                   className="inline-flex h-9 min-w-[116px] items-center justify-center rounded border border-[var(--brand-accent)] bg-[var(--bg-surface)] px-3.5 text-xs font-semibold text-[var(--brand-accent)] hover:bg-[var(--bg-subtle)]"
                 >
                   {t.exportPdfBtn}
                 </a>
                 <a
-                  href={`${APP_CONFIG.apiBaseUrl}/api/runs/${run.run_id}/export?format=csv`}
+                  href={`${APP_CONFIG.apiBaseUrl}/api/runs/${run.run_id}/export?format=csv&userId=${encodeURIComponent(activePersona.id)}&userName=${encodeURIComponent(activePersona.name)}&userRole=${encodeURIComponent(activePersona.role)}`}
                   className="inline-flex h-9 min-w-[116px] items-center justify-center rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 text-xs font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-canvas)]"
                 >
                   {t.exportCsvBtn}
@@ -912,6 +917,9 @@ function SpcChartCard({
   cl,
   lcl,
   points,
+  period,
+  sampleSize,
+  exclusions,
 }: {
   title: string;
   ariaLabel: string;
@@ -919,6 +927,9 @@ function SpcChartCard({
   cl: number;
   lcl: number;
   points: number[];
+  period?: string;
+  sampleSize?: number;
+  exclusions?: string;
 }) {
   const minVal = lcl - 0.8;
   const maxVal = ucl + 0.8;
@@ -929,7 +940,20 @@ function SpcChartCard({
 
   return (
     <figure className="rounded border border-[var(--border-subtle)] bg-[var(--bg-paper)] p-3">
-      <figcaption className="mb-2 text-xs font-semibold text-[var(--brand-primary)]">{title}</figcaption>
+      <figcaption className="mb-2 flex flex-wrap items-baseline justify-between gap-2 text-xs font-semibold text-[var(--brand-primary)]">
+        <span>{title}</span>
+        {(period || typeof sampleSize === 'number' || exclusions) && (
+          <span className="text-[11px] font-normal text-[var(--ink-muted)]">
+            {[
+              period,
+              typeof sampleSize === 'number' ? `n=${sampleSize}` : null,
+              exclusions,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </span>
+        )}
+      </figcaption>
       <svg viewBox="0 0 500 185" role="img" aria-label={ariaLabel} className="block h-auto w-full">
         <line x1="80" y1={toY(ucl)} x2="480" y2={toY(ucl)} stroke="var(--ink-danger)" strokeDasharray="5 4" strokeWidth="1.5" />
         <text x="4" y={toY(ucl) + 3} fontSize="10" fill="var(--ink-danger)" fontWeight="600">

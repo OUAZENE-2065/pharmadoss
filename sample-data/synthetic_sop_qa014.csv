@@ -1,0 +1,5 @@
+Section_ID,Version_Previous,Version_Draft,Referenced_Form,Regulatory_Anchor,Section_Change_Summary
+§4.1,v3.1,v3.2,FR-QA-010 v2.1 (Active),Decree No. 22-247 Art. 14,QA pharmacist verifies raw LIMS and MES captures read-only
+§4.2,v3.1,v3.2,FR-QA-012 v2.0 (Active),Decree No. 22-247 Annex 11,Direct overwrite removed; human edit requires written ALCOA+ reason
+§4.3,v3.1,v3.2,FR-QA-009 v1.0 (Retired),ANPP GMP Inspection Note,Retired form FR-QA-009 v1.0 still cited in procedure body
+§5.1,v3.1,v3.2,FR-QA-018 v1.2 (Active),Law No. 26-02 Boundary,Qualified electronic signature handled strictly outside PoC gate

@@ -116,12 +116,19 @@ export class RunsController {
   async exportRun(
     @Param('runId') runId: string,
     @Query('format') format: string = 'pdf',
-    @Res() res: Response,
+    @Query('userId') userId?: string,
+    @Query('userName') userName?: string,
+    @Query('userRole') userRole?: string,
+    @Res() res?: Response,
   ) {
     const normalized = format === 'csv' ? 'csv' : 'pdf';
-    const result = await this.runsService.generateExport(runId, normalized);
-    res.setHeader('Content-Type', result.mimeType);
-    res.setHeader('Content-Disposition', `attachment; filename="${result.filename}"`);
-    return res.send(result.buffer);
+    const actor =
+      userName && userRole
+        ? { id: userId || 'usr_qa_01', name: userName, role: userRole }
+        : undefined;
+    const result = await this.runsService.generateExport(runId, normalized, actor);
+    res!.setHeader('Content-Type', result.mimeType);
+    res!.setHeader('Content-Disposition', `attachment; filename="${result.filename}"`);
+    return res!.send(result.buffer);
   }
 }

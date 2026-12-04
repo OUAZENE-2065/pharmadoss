@@ -1,0 +1,5 @@
+Event_Timestamp,System_Source,Batch_ID,API_Lot,Equipment_ID,Event_Observation,Link_Ref
+2026-12-03T08:15:00Z,MES,LOT-2026-089,API-AMX-2026-041,EQ-PRES-02,Operator note mentions 20-min compression press readjustment,BMR p.14
+2026-12-03T09:15:00Z,LIMS,LOT-2026-089,API-AMX-2026-041,LAB-DISS-01,Initial dissolution OOS result recorded: 74.0% at 30 min (Limit Q >= 80%),RES-26-4181
+2026-12-03T09:30:00Z,QMS,LOT-2026-089,API-AMX-2026-041,WH-Q-01,Preventive quarantine hold applied to batch and sibling stock,HOLD-26-091
+2026-12-03T09:45:00Z,ERP,LOT-2026-090,API-AMX-2026-041,EQ-PRES-02,Sibling batch sharing API-AMX-2026-041 added to QA impact assessment,GENE-26-041

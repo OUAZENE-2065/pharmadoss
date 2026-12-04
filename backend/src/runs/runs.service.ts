@@ -228,6 +228,10 @@ export class RunsService {
     }
 
     const actor = body.user || run.created_by;
+    const sameAuthor = actor.id === run.created_by.id;
+    const sodNote = sameAuthor
+      ? 'Decree 22-247 SoD note: reviewer matches draft creator; independent second review recommended before GMP release.'
+      : `Decree 22-247 SoD verified: independent reviewer (${actor.role}) distinct from creator (${run.created_by.role}).`;
     run.review_confirmed = true;
     run.signed_by = actor;
     run.signed_at = new Date().toISOString();
@@ -238,7 +242,7 @@ export class RunsService {
       run_id: runId,
       user: actor,
       action: 'PHARMACIST_REVIEW_CONFIRMED',
-      details: `Internal Reviewer Sign-Off Gate completed by ${actor.name} (${actor.role}). Not a Law 26-02 qualified e-signature.`,
+      details: `Internal Reviewer Sign-Off Gate completed by ${actor.name} (${actor.role}). Not a Law 26-02 qualified e-signature. ${sodNote}`,
     });
 
     return this.storage.saveRun(run);

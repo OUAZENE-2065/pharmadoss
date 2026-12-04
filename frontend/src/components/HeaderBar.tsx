@@ -105,14 +105,14 @@ export function HeaderBar({
                     type="button"
                     onClick={() => onSelectPersona(persona)}
                     aria-pressed={isSelected}
-                    className={`flex h-11 w-[156px] flex-col justify-center rounded border px-2.5 py-1 text-left text-xs transition ${
+                    className={`flex min-h-12 w-[176px] flex-col justify-center rounded border px-2.5 py-1.5 text-left text-xs transition ${
                       isSelected
                         ? 'border-[var(--brand-accent)] bg-[var(--bg-subtle)] font-semibold text-[var(--brand-primary)]'
                         : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-muted)] hover:bg-[var(--bg-canvas)]'
                     }`}
                   >
                     <span className="block truncate leading-tight">{persona.name}</span>
-                    <span className="block truncate text-[10px] opacity-80">
+                    <span className="line-clamp-2 text-[10px] leading-tight opacity-85">
                       {locale === 'fr' ? persona.titleFr : persona.titleEn}
                     </span>
                   </button>
@@ -123,7 +123,7 @@ export function HeaderBar({
 
           {/* FR / EN Toggle */}
           <div
-            className="inline-flex h-11 shrink-0 overflow-hidden rounded border border-[var(--border-subtle)]"
+            className="inline-flex h-12 shrink-0 overflow-hidden rounded border border-[var(--border-subtle)]"
             role="group"
             aria-label={locale === 'fr' ? 'Langue' : 'Language'}
           >

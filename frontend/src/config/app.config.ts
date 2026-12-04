@@ -160,6 +160,8 @@ export const I18N = {
     uploadRequiredError: 'Veuillez joindre au moins un fichier (ou cliquer sur Charger l’échantillon synthétique).',
     spcChartTitle: 'Carte de contrôle Shewhart (SPC)',
     spcAriaLabel: 'Carte de contrôle SPC affichant les limites UCL, CL et LCL sur les lots analysés',
+    reviewConfirmedBadge: 'Revue confirmée',
+    lockedCriteriaHint: 'Critères pré-verrouillés en Étape 2 (non modifiables).',
   },
   en: {
     syntheticBannerShort: 'Synthetic Demo Data — Kodikos 3.0',
@@ -243,5 +245,7 @@ export const I18N = {
     uploadRequiredError: 'Attach at least one source file (or click Load Synthetic Sample).',
     spcChartTitle: 'Shewhart SPC Control Chart',
     spcAriaLabel: 'Shewhart SPC chart showing UCL, CL and LCL limits across batches',
+    reviewConfirmedBadge: 'Review Confirmed',
+    lockedCriteriaHint: 'Pre-locked for Stage 2 report (read-only).',
   },
 } as const;

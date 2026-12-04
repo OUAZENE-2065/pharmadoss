@@ -9,6 +9,7 @@ export interface ModuleFieldSchema {
   placeholderFr?: string;
   placeholderEn?: string;
   options?: Array<{ value: string; labelFr: string; labelEn: string }>;
+  lockedWhen?: { field: string; value: string };
 }
 
 export interface GmpModuleDefinition {

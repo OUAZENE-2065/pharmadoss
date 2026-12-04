@@ -1,0 +1,7 @@
+Replicate,Laboratory_Unit,Analytical_Method,Assay_Result_Pct,Dissolution_30min_Pct,Analyst_ID
+1,Sending Lab DZ-01,AM-AMX-002 v3.1,99.2,94.0,S.Khelifi
+2,Sending Lab DZ-01,AM-AMX-002 v3.1,99.8,95.2,S.Khelifi
+3,Sending Lab DZ-01,AM-AMX-002 v3.1,99.5,94.8,S.Khelifi
+4,Receiving Lab DZ-02,AM-AMX-002 v3.1,99.5,94.5,N.Mansouri
+5,Receiving Lab DZ-02,AM-AMX-002 v3.1,99.7,95.0,N.Mansouri
+6,Receiving Lab DZ-02,AM-AMX-002 v3.1,99.6,94.6,N.Mansouri

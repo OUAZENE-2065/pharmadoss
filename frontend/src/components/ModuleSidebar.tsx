@@ -104,7 +104,9 @@ export function ModuleSidebar({
             {runs.slice(0, 8).map((r) => {
               const isActive = r.run_id === activeRunId;
               const unresolved = r.exceptions.filter((e) => !e.verified).length;
-              const localizedStatus = STATUS_LABELS[r.status]?.[locale] || r.status;
+              const localizedStatus = r.review_confirmed
+                ? t.reviewConfirmedBadge
+                : STATUS_LABELS[r.status]?.[locale] || r.status;
               return (
                 <li key={r.run_id}>
                   <button

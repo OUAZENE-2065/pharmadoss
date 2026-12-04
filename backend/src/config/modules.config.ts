@@ -14,6 +14,7 @@ export interface ModuleFieldSchema {
   labelEn: string;
   placeholderFr?: string;
   placeholderEn?: string;
+  lockedWhen?: { field: string; value: string };
   options?: ModuleFieldOption[];
 }
 
@@ -116,7 +117,7 @@ export const GMP_MODULES: GmpModuleDefinition[] = [
       'Pre-locked acceptance criteria, Stage 1 protocol and Stage 2 paired laboratory report.',
     acceptedFileTypes: ['.csv', '.xlsx', '.pdf', '.docx'],
     hasSample: true,
-    sampleFiles: ['synthetic_bmr_lot089.csv'],
+    sampleFiles: ['synthetic_method_transfer_lot089.csv'],
     defaultInputs: {
       product_code: 'AMX-500-CAP',
       test_name: 'Dosage HPLC & Dissolution 30 min',
@@ -124,7 +125,7 @@ export const GMP_MODULES: GmpModuleDefinition[] = [
       originating_lab: 'Labo QC Site Alger DZ-01',
       receiving_lab: 'Labo QC Site Constantine DZ-02',
       stage: 'STAGE_2_REPORT',
-      acceptance_criteria: 'Différence moyenne <= 2.0% ; RSD <= 2.0% par unité',
+      acceptance_criteria: 'Différence moyenne <= 2.0 pp ; RSD <= 2.0% par unité',
     },
     fields: [
       { name: 'product_code', type: 'text', required: true, labelFr: 'Code produit', labelEn: 'Product code' },
@@ -151,10 +152,17 @@ export const GMP_MODULES: GmpModuleDefinition[] = [
         labelEn: 'Transfer stage',
         options: [
           { value: 'STAGE_1_PROTOCOL', labelFr: 'Étape 1 — Protocole', labelEn: 'Stage 1 — Protocol' },
-          { value: 'STAGE_2_REPORT', labelFr: 'Étape 2 — Rapport final', labelEn: 'Stage 2 — Final Report' },
+          { value: 'STAGE_2_REPORT', labelFr: 'Étape 2 — Rapport final (critères verrouillés)', labelEn: 'Stage 2 — Final Report (locked criteria)' },
         ],
       },
-      { name: 'acceptance_criteria', type: 'textarea', required: true, labelFr: 'Critères d’acceptation pré-verrouillés', labelEn: 'Pre-locked acceptance criteria' },
+      {
+        name: 'acceptance_criteria',
+        type: 'textarea',
+        required: true,
+        labelFr: 'Critères d’acceptation pré-verrouillés',
+        labelEn: 'Pre-locked acceptance criteria',
+        lockedWhen: { field: 'stage', value: 'STAGE_2_REPORT' },
+      },
     ],
   },
   {
@@ -168,7 +176,7 @@ export const GMP_MODULES: GmpModuleDefinition[] = [
       'Deterministic chronology, lot genealogy, Hypotheses for Pharmacist Review and CAPA table.',
     acceptedFileTypes: ['.csv', '.xlsx', '.pdf', '.docx'],
     hasSample: true,
-    sampleFiles: ['synthetic_qc_assay_lot089.csv'],
+    sampleFiles: ['synthetic_deviation_dev087.csv'],
     defaultInputs: {
       event_category: 'LAB_OOS',
       affected_batch_ids: 'LOT-2026-089, LOT-2026-090',
@@ -206,7 +214,7 @@ export const GMP_MODULES: GmpModuleDefinition[] = [
       'Controlled SOP drafting, redline diff, broken reference check and Decree/ANPP anchors.',
     acceptedFileTypes: ['.csv', '.xlsx', '.pdf', '.docx'],
     hasSample: true,
-    sampleFiles: ['synthetic_bmr_lot089.csv'],
+    sampleFiles: ['synthetic_sop_qa014.csv'],
     defaultInputs: {
       sop_title: 'SOP-QA-014 · Revue par exception des dossiers de lot',
       department: 'QA',
@@ -254,11 +262,11 @@ export const GMP_MODULES: GmpModuleDefinition[] = [
       'Data Completeness Gate, Shewhart SPC charts, Cpk/Ppk indicators and low-sample warnings.',
     acceptedFileTypes: ['.csv', '.xlsx', '.pdf', '.docx'],
     hasSample: true,
-    sampleFiles: ['synthetic_qc_assay_lot089.csv'],
+    sampleFiles: ['synthetic_apqr_pct2026.csv'],
     defaultInputs: {
       product_code: 'AMX-500-CAP',
       amm_reference: 'DE-ANPP-2024-118-A',
-      review_period_start: '2025-12-01',
+      review_period_start: '2026-01-01',
       review_period_end: '2026-11-30',
       site_id: 'SITE-DZ-01-ALGER',
     },
@@ -284,6 +292,7 @@ export const GMP_MODULES: GmpModuleDefinition[] = [
     sampleFiles: ['synthetic_recall_wholesalers.csv'],
     defaultInputs: {
       batch_ids: 'LOT-2026-071',
+      quarantined_units: '20000',
       anpp_severity_level: 'ANPP_TARGETED_WHOLESALER_RECALL',
       defect_description: 'Discordance notice / blister détectée sur inspection post-libération.',
       linked_event_id: 'DEV-2026-0074',
@@ -291,6 +300,7 @@ export const GMP_MODULES: GmpModuleDefinition[] = [
     },
     fields: [
       { name: 'batch_ids', type: 'text', required: true, labelFr: 'Lots concernés', labelEn: 'Batch IDs' },
+      { name: 'quarantined_units', type: 'text', required: true, labelFr: 'Unités en quarantaine entrepôt', labelEn: 'Warehouse quarantined units' },
       {
         name: 'anpp_severity_level',
         type: 'select',

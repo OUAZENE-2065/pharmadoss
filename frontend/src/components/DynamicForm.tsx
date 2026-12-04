@@ -146,6 +146,7 @@ export function DynamicForm({
             const label = locale === 'fr' ? field.labelFr : field.labelEn;
             const fieldId = `field-${moduleDef.module_id}-${field.name}`;
             const val = inputs[field.name] ?? '';
+            const isLocked = Boolean(field.lockedWhen && inputs[field.lockedWhen.field] === field.lockedWhen.value);
 
             return (
               <div key={field.name} className={field.type === 'textarea' ? 'md:col-span-2' : ''}>
@@ -172,10 +173,13 @@ export function DynamicForm({
                     id={fieldId}
                     name={field.name}
                     required={field.required}
+                    readOnly={isLocked}
                     rows={2}
                     value={val}
                     onChange={(e) => setInputs((prev) => ({ ...prev, [field.name]: e.target.value }))}
-                    className="w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-sm text-[var(--ink-primary)]"
+                    className={`w-full rounded border border-[var(--border-subtle)] px-3 py-1.5 text-sm text-[var(--ink-primary)] ${
+                      isLocked ? 'cursor-not-allowed bg-[var(--bg-canvas)] text-[var(--ink-muted)]' : 'bg-[var(--bg-surface)]'
+                    }`}
                   />
                 ) : (
                   <input
@@ -183,11 +187,17 @@ export function DynamicForm({
                     type={field.type === 'date' ? 'date' : 'text'}
                     name={field.name}
                     required={field.required}
+                    readOnly={isLocked}
                     value={val}
                     placeholder={locale === 'fr' ? field.placeholderFr : field.placeholderEn}
                     onChange={(e) => setInputs((prev) => ({ ...prev, [field.name]: e.target.value }))}
-                    className="w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-sm text-[var(--ink-primary)]"
+                    className={`w-full rounded border border-[var(--border-subtle)] px-3 py-1.5 text-sm text-[var(--ink-primary)] ${
+                      isLocked ? 'cursor-not-allowed bg-[var(--bg-canvas)] text-[var(--ink-muted)]' : 'bg-[var(--bg-surface)]'
+                    }`}
                   />
+                )}
+                {isLocked && (
+                  <p className="mt-1 text-[11px] font-medium text-[var(--ink-muted)]">{t.lockedCriteriaHint}</p>
                 )}
               </div>
             );
@@ -279,7 +289,8 @@ export function DynamicForm({
           </div>
         )}
 
-        <div className="flex justify-end">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <p className="text-[11px] text-[var(--ink-muted)]">{t.signOffDisclaimer}</p>
           <button
             type="submit"
             disabled={submitting}
