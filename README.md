@@ -28,10 +28,10 @@ pharmadoss/
 │   ├── gmp_datasets/  # Curated GMP & regulatory corpus ingested by the RAG service
 │   ├── Dockerfile
 │   └── requirements.txt
-├── docs/          # Technical specification, Business Evidence Pack & Marketing Outreach Pack
+├── docs/          # Technical specification, Business Evidence Pack & Marketing Document
 │   ├── TECHNICAL_DOCUMENT.md       # Complete system architecture, 7-module specs & compliance rules
 │   ├── Business_Evidence_Pack.pdf  # Customer validation, pricing, market sizing, GTM & legal map
-│   ├── Marketing_Outreach_Pack.pdf # Positioning, 2-pillar outreach strategy & LinkedIn proof
+│   ├── marketing_document.pdf      # Positioning, 2-pillar outreach strategy & LinkedIn proof
 │   └── linkedin-outreach-proof.jpg # Outreach proof screenshot to Algerian medicine fabricators
 └── sample-data/   # Ready-to-run synthetic .csv / .xlsx demo files for all 7 modules
 ```
@@ -178,7 +178,7 @@ cd ../ai-service
 - **Figma UI/UX, Responsive & Prototype:** https://www.figma.com/design/1bixUJG57bpSng1udroArP/Untitled?node-id=3-4&t=7qcR5wTkQq70Fci3-1
 - **Technical Specification Document:** [`docs/TECHNICAL_DOCUMENT.md`](docs/TECHNICAL_DOCUMENT.md)
 - **Business Evidence Pack (Criteria 1–6):** [`docs/Business_Evidence_Pack.pdf`](docs/Business_Evidence_Pack.pdf)
-- **Marketing & Outreach Pack (2-Page Strategy + Proof):** [`docs/Marketing_Outreach_Pack.pdf`](docs/Marketing_Outreach_Pack.pdf)
+- **Marketing Document (2-Page Strategy + LinkedIn Proof):** [`docs/marketing_document.pdf`](docs/marketing_document.pdf)
 
 ---
 
