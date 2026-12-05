@@ -2,18 +2,7 @@
 
 > **Synthetic Demo Notice / Données Synthétiques :** All batch numbers, analytical measurements, personas, and logs in this repository are **100% synthetic** and created strictly for **Kodikos 3.0** hackathon evaluation.
 
-**PharmaDoss** is an internal B2B GMP documentation and verification workbench designed for **QA Pharmacists**, **QC Pharmacists**, and **Pharmacist Technical Directors (*Pharmaciens Directeurs Techniques / QP*)** in Algerian pharmaceutical manufacturing facilities—aligned with **Executive Decree No. 22-247**, **ANPP Guide Gd-DVIV01/V01 (Note 09-2026 & Note N° 34-2026)**, **Law No. 18-07 (ANPDP)**, **ALCOA+**, and **Law No. 26-02** boundaries.
-
----
-
-## Live Demo, Deployment & Submission Links
-
-- **Live Web App (Frontend — Vercel):** https://pharmadoss.vercel.app
-- **Live Orchestration API (Backend — Render):** https://pharmadoss-backend.onrender.com
-- **Live 7-Pipeline AI RAG Microservice (Render):** https://kodikos-kukm.onrender.com
-- **Demo Video (Google Drive):** https://drive.google.com/file/d/1b5BkI-JFQgSXLT2GHPgvYRWdQexu9HmZ/view?usp=sharing
-- **Figma Design, Responsive & Prototype:** https://www.figma.com/design/1bixUJG57bpSng1udroArP/Untitled?node-id=3-4&t=7qcR5wTkQq70Fci3-1
-- **Repository:** https://github.com/OUAZENE-2065/pharmadoss
+**PharmaDoss** is an internal B2B GMP documentation and verification workbench designed for **QA Pharmacists**, **QC Pharmacists**, and **Pharmacist Technical Directors (*Pharmaciens Directeurs Techniques / QP*)** in Algerian pharmaceutical manufacturing facilities—aligned with **Executive Decree No. 22-247**, **ANPP Guide Gd-DVIV01/V01 (Note 09-2026)**, **ALCOA+**, and **Law No. 26-02** boundaries.
 
 ---
 
@@ -28,11 +17,6 @@ pharmadoss/
 │   ├── gmp_datasets/  # Curated GMP & regulatory corpus ingested by the RAG service
 │   ├── Dockerfile
 │   └── requirements.txt
-├── docs/          # Technical specification, Business Evidence Pack & Marketing Document
-│   ├── TECHNICAL_DOCUMENT.md       # Complete system architecture, 7-module specs & compliance rules
-│   ├── Business_Evidence_Pack.pdf  # Customer validation, pricing, market sizing, GTM & legal map
-│   ├── marketing_document.pdf      # Positioning, 2-pillar outreach strategy & LinkedIn proof
-│   └── linkedin-outreach-proof.jpg # Outreach proof screenshot to Algerian medicine fabricators
 └── sample-data/   # Ready-to-run synthetic .csv / .xlsx demo files for all 7 modules
 ```
 
@@ -171,14 +155,10 @@ cd ../ai-service
 
 ---
 
-## Kodikos 3.0 Submission & Documentation Links
+## Kodikos 3.0 Submission Links
 
-- **Live Deployed Application (Vercel):** https://pharmadoss.vercel.app
-- **Demo Video (Google Drive):** https://drive.google.com/file/d/1b5BkI-JFQgSXLT2GHPgvYRWdQexu9HmZ/view?usp=sharing
-- **Figma UI/UX, Responsive & Prototype:** https://www.figma.com/design/1bixUJG57bpSng1udroArP/Untitled?node-id=3-4&t=7qcR5wTkQq70Fci3-1
-- **Technical Specification Document:** [`docs/TECHNICAL_DOCUMENT.md`](docs/TECHNICAL_DOCUMENT.md)
-- **Business Evidence Pack (Criteria 1–6):** [`docs/Business_Evidence_Pack.pdf`](docs/Business_Evidence_Pack.pdf)
-- **Marketing Document (2-Page Strategy + LinkedIn Proof):** [`docs/marketing_document.pdf`](docs/marketing_document.pdf)
+- **Figma Design & Prototype:** [PharmaDoss Figma File (`1bixUJG57bpSng1udroArP`)](https://www.figma.com/design/1bixUJG57bpSng1udroArP)
+- **Google Drive:** [PharmaDoss Drive Link](https://drive.google.com/file/d/1b5BkI-JFQgSXLT2GHPgvYRWdQexu9HmZ/view?usp=sharing)
 
 ---
 
@@ -188,6 +168,3 @@ cd ../ai-service
 - **Backend (`NestJS`):** `@nestjs/core`, `@nestjs/common`, `@nestjs/platform-express`, `reflect-metadata`, `rxjs`, `multer`, `xlsx` (SheetJS), `pdfkit`, `typescript`
 - **Frontend (`Next.js`):** `next`, `react`, `react-dom`, `tailwindcss`, `postcss`, `autoprefixer`, `typescript`
 - **AI Service (`Python`):** Python Standard Library (`http.server`, `sqlite3`, `json`, `csv`, `re`), `python-docx`, `pandas`, `numpy`
-
-### AI Coding Tools Used
-- **Google Antigravity** (agentic IDE assistant) was used to scaffold, integrate, verify, and document the application, deterministic tests, synthetic sample datasets, and repository documentation.
