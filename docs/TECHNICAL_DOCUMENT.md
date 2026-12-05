@@ -1,182 +1,174 @@
-# PharmaDoss — Complete Technical Specification & Architecture
+# PharmaDoss — Pharmaceutical GMP Quality Documentation Copilot
 
-> Consolidated engineering specification covering Project Context, Dual-Mode System Architecture, the 7 GMP Documentary Modules, ALCOA+ / Decree No. 22-247 / ANPP Compliance Guardrails, and the Deployed 3-Tier Production Stack.
+> **Synthetic Demo Notice / Données Synthétiques :** All batch numbers, analytical measurements, personas, and logs in this repository are **100% synthetic** and created strictly for **Kodikos 3.0** hackathon evaluation.
 
----
-
-# Project Context: AI Pharma Documentation Copilot
-
-## 1. Executive Summary & Core Philosophy
-This project is an **internal B2B SaaS / middleware platform** designed for pharmaceutical manufacturers (initially targeting the Algerian market while remaining universally compatible with global GMP standards). 
-
-The system uses AI and deterministic validation engines to **automate the compilation, cross-checking, and drafting of mandatory Good Manufacturing Practice (GMP) documents**.
-
-### The "Human-in-the-Loop" Mandate (Non-Negotiable)
-* **Augmentation, Not Replacement:** The AI model **does not** replace licensed pharmacists (QA, QC, Regulatory Affairs, or the Pharmacist Technical Director). It eliminates days of manual copy-pasting, spreadsheet reconciliation, and line-by-line page scanning.
-* **Strict Regulatory Boundary:** In accordance with international frameworks (FDA-EMA Good AI Practice principles, EU GMP Annex 22) and Algerian law (Executive Decree No. 22-247), **AI can screen, extract, calculate, cross-check, and draft, but it can NEVER approve or release a medicine.**
-* **Final Sign-Off:** Every generated document requires human verification and formal electronic/physical sign-off by a qualified pharmacist.
+**PharmaDoss** is an internal B2B GMP documentation and verification workbench designed for **QA Pharmacists**, **QC Pharmacists**, and **Pharmacist Technical Directors (*Pharmaciens Directeurs Techniques / QP*)** in Algerian pharmaceutical manufacturing facilities—aligned with **Executive Decree No. 22-247**, **ANPP Guide Gd-DVIV01/V01 (Note 09-2026)**, **ALCOA+**, and **Law No. 26-02** boundaries.
 
 ---
 
-## 2. Market Context & Strategic Wedge (Why This Model Works)
-* **The Problem:** Pharmaceutical manufacturers face severe internal bottlenecks moving batches from production → QC testing → QA review → market release. Manual transcription errors occur in ~1% of entries (affecting >40% of paper documents), and single-batch reviews can take 10–40 days.
-* **Why an Internal Tool Succeeds:** Cross-company visibility platforms (between manufacturers and distributors) fail due to misaligned commercial incentives and fragmented IT. An **internal documentation copilot** succeeds because:
-  1. **Single Buyer:** One manufacturer (COO, QA Director, Pharmacist Technical Director) owns the data, pays for the tool, and directly benefits from faster batch release and cleaner audits.
-  2. **Hard Compliance Drivers:** Regulatory enforcement—such as Algeria's Executive Decree No. 22-247 (GMP), ANPP directives (e.g., Note N°49-2026 suspending ANPP fee-for-service QC testing, Note N°60-2026 enforcing analytical method transfers, Note N°09-2026 on recalls)—forces factories to maintain rigorous internal documentation.
-  3. **Complementary Layer:** Rather than ripping out existing ERPs (SAP, Sage, Odoo, MEGA PHARMA, Silwane), the platform sits on top of them as an execution and documentation layer.
+## Repository Structure
+
+```text
+pharmadoss/
+├── frontend/      # Next.js 15 App Router UI (TypeScript + Tailwind CSS, port 3000)
+├── backend/       # NestJS 11 API, deterministic GMP engine, JSON storage & A4 PDFKit exporter (port 4000)
+├── ai-service/    # Python 3.12+ 7-pipeline GMP RAG microservice (Docker-ready, port 8000)
+│   ├── src/rag/       # Dual-mode SQLite TF-IDF retriever, 9-step orchestrator & HTTP API
+│   ├── gmp_datasets/  # Curated GMP & regulatory corpus ingested by the RAG service
+│   ├── Dockerfile
+│   └── requirements.txt
+└── sample-data/   # Ready-to-run synthetic .csv / .xlsx demo files for all 7 modules
+```
 
 ---
 
-## 3. Target Users
-* **Quality Assurance (QA) Pharmacists:** Auditing batch records, managing deviations/CAPAs, compiling Annual Product Quality Reviews (APQR), and maintaining SOPs.
-* **Quality Control (QC) Pharmacists:** Compiling Certificates of Analysis (CoA), raw analytical dossiers, and Analytical Method Transfer reports.
-* **Pharmacist Technical Director (Pharmacien Directeur Technique / QP):** Reviewing exception summaries and signing off on batch releases or emergency recall dossiers.
+## Key Capabilities
+
+1. **7 GMP Documentary Modules**
+   - **M1 — Batch Manufacturing Record (`pipeline_bmr_review`)**: Mass-balance yield verification, equipment calibration expiry checks, and operator-note anomaly detection.
+   - **M2 — QC Laboratory & CoA (`pipeline_qc_coa`)**: Assay/dissolution limit verification (`Q >= 80%`) and OOS Phase I/II review drafting.
+   - **M3 — Analytical Method Transfer (`pipeline_method_transfer`)**: Originating vs. receiving lab replicate comparison (mean, SD, `%RSD`, delta) under locked acceptance criteria.
+   - **M4 — Deviation & CAPA (`pipeline_deviation_capa`)**: Cross-system timeline synthesis (MES/LIMS/QMS/ERP), API genealogy tracking, and hypothesis tagging for pharmacist review.
+   - **M5 — Written Quality SOPs (`pipeline_sop_authoring`)**: Retired-form detection, RACI consistency checks, and structured SOP authoring.
+   - **M6 — Annual Product Quality Review (`pipeline_apqr`)**: Shewhart `UCL/CL/LCL`, `Cpk`/`Ppk` capability metrics, `n < 30` statistical gate, and completeness checks.
+   - **M7 — Batch Recall / ANPP (`pipeline_batch_recall`)**: Deterministic mass-balance reconciliation (`Manufactured = Quarantined + Returned + Unrecovered`) aligned with ANPP Guide `Gd-DVIV01/V01`.
+2. **Real-Time Live A4 PDF Studio (`Éditeur A4 temps réel`)**
+   - Edit document titles, headers, footers, fonts (`Helvetica`, `Times-Roman`, `Courier`), hex palette, body size, section paragraphs, and dynamic tables directly on a live A4 sheet preview, then download a synchronized PDF via PDFKit.
+3. **Runtime AI Service Connector (`Service IA`)**
+   - Switch dynamically between local **Deterministic + Synthetic Demo (`mock`)** and the **Live Python AI RAG Service (`live`)**—pointing directly to our hosted Render deployment (**`https://kodikos-kukm.onrender.com`**) or local `http://localhost:8000`—with live status reflection in the top compliance banner.
+4. **Portable PC Folder & JSON Persistence**
+   - Configure a local folder path to export portable per-run `.json` dossiers, manage archived runs, and maintain an append-only ALCOA+ audit log without external database setup.
 
 ---
 
-# System Architecture & Core UX Principles
+## Quick Start (Under 3 Minutes)
 
-## 1. Dual-Mode Data Ingestion Architecture
-Because pharmaceutical factories (especially in Algeria) operate at varying levels of digital maturity, **every module must support two ingestion modes**:
-1. **API / Database Connectors:** Automated pulls from modern factory systems.
-2. **File Drop / OCR Ingestion:** Drag-and-drop uploads for scanned handwritten PDFs, Word templates, and Excel/CSV exports.
+### Prerequisites
+- **Node.js** `>= 20.x` and **npm** `>= 10.x`
+- **Python** `>= 3.11` (for running `ai-service` locally; optional if connecting to a hosted Render URL or using built-in `mock` mode)
 
-| Source Layer | Typical Factory Systems | Extracted Data |
-| :--- | :--- | :--- |
-| **ERP Connector / CSV** | SAP, Sage, Odoo, MEGA PHARMA, Silwane | Material lot numbers, weighed quantities, batch genealogy, yields, distributor dispatch logs |
-| **LIMS / Lab Export** | Lab software, HPLC/GC PDF printouts, Excel | Raw assay results, dissolution, impurities, microbial counts, specification limits |
-| **Shop-Floor / BMR Scan** | MES / eBR or high-res PDF scans of paper | Operator timestamps, signatures, in-process controls (IPC), equipment IDs, handwritten notes |
-| **QMS / Document Store** | eQMS or shared network folders (Word/PDF) | Master formulas, approved SOPs, past deviations, CAPAs, calibration & training logs |
+### Option A — Full 3-Service Stack (UI + Backend + Python AI RAG Service)
 
----
+#### 1. Start the Python AI RAG Service (`http://localhost:8000`)
+```bash
+cd ai-service
+pip install -r requirements.txt
+# Windows PowerShell:
+$env:PYTHONPATH="src"; python -m rag.api
+# macOS / Linux:
+# PYTHONPATH=src python3 -m rag.api
+```
+*(Or via Docker: `docker build -t pharmadoss-ai ./ai-service && docker run -p 8000:8000 pharmadoss-ai`)*  
+*Note: `QWEN_API_KEY` / `DASHSCOPE_API_KEY` is optional; when unset, `ai-service` automatically executes deterministic RAG synthesis templates with citations.*
 
-## 2. Hybrid Intelligence Engine (Deterministic + Generative)
-To guarantee pharmaceutical-grade accuracy, the backend strictly separates **mathematical/logical verification** from **narrative drafting**:
+#### 2. Start the NestJS Backend (`http://localhost:4000`)
+```bash
+cd backend
+npm install
+npm run start:dev
+```
+*(Production mode: `npm run build && npm run start`)*
 
-* **Deterministic Engines (Python/SQL/Rules — Zero AI Guesswork):**
-  * All math: mass balances, label yield reconciliation, assay potency calculations, SPC charts ($C_{pk}$, $P_{pk}$), t-tests/TOST equivalence tests, and recall stock reconciliation.
-  * All hard compliance checks: ALCOA+ blank-field detection, chronological timestamp validation, specification limit comparisons (OOS/OOT), and equipment calibration expiry checks.
-* **AI / ML Engines (OCR, Vision, & Grounded LLMs):**
-  * Document AI / Vision OCR for extracting handwritten shop-floor entries, signatures, and strike-throughs from scanned BMRs.
-  * Semantic search / RAG for linking current deviations to historical CAPAs and SOPs.
-  * Grounded LLM drafting for synthesizing structured narrative sections (SOP steps, investigation summaries, APQR executive conclusions) **strictly constrained to retrieved source data**.
+#### 3. Start the Next.js Frontend (`http://localhost:3000`)
+```bash
+cd frontend
+npm install
+npm run dev
+```
+*(Production mode: `npm run build && npm run start`)*
 
----
-
-## 3. Core UX Principle: Split-Screen Evidence Viewer
-To build trust with licensed pharmacists and enable rapid verification before sign-off, **every document module must use a two-pane split-screen interface**:
-
-* **Left Pane (Generated Draft / Report):**
-  * Structured document sections, auto-populated tables, statistical charts, and highlighted exception flags (e.g., red for OOS/missing signature, amber for OOT/drift).
-  * Editable by the pharmacist with full tracked-changes history.
-* **Right Pane (Source Evidence Viewer):**
-  * **Value-Level Traceability:** Every generated number, table cell, or factual claim in the Left Pane is a clickable citation.
-  * Clicking a citation immediately opens and highlights the exact source line in the Right Pane (e.g., the specific row in the LIMS CSV, the ERP dispatch invoice, or the bounding box on page 142 of the scanned BMR PDF).
-* **Sign-Off Gate:**
-  * The export/finalize button remains locked until the pharmacist reviews all flagged exceptions and applies their authenticated electronic signature.
-
----
-
-# Target Document Specifications (The 7 High-Effort Modules)
-
-The system focuses exclusively on **7 high-effort, mandatory GMP documents** (excluding short/trivial forms like 1-page release certificates or automated XML serialization logs). All 7 are universal GMP requirements enforced locally in Algeria by the ANPP and Executive Decree No. 22-247.
+#### 4. Connect & Test End-to-End
+1. Open **`http://localhost:3000`**.
+2. Click the **AI RAG (`Service IA`)** button in the header, select **`live`**, keep the pre-filled hosted URL **`https://kodikos-kukm.onrender.com`** (or enter `http://localhost:8000` if running `ai-service/` locally), click **Test Health**, and save. *(Alternatively, leave in `mock` mode for instant standalone Node.js verification.)*
+3. Choose any of the **7 GMP Modules**, click **Charger l’échantillon synthétique / Load Synthetic Sample**, inspect cited evidence and exceptions across the split pane, edit the dossier in **Live A4 Studio**, export PDF/CSV, and confirm **Pharmacist Review Sign-Off**.
 
 ---
 
-## Module 1: Batch Manufacturing Record (BMR / Dossier de lot)
-* **Effort & Size:** 50–500+ pages; 1–5 days shop-floor entry + 2–6 hours QA reconciliation.
-* **UI Inputs:** Product code, Batch number (Lot N°), Production & Packaging line IDs.
-* **Data/Files Needed:** Master Batch Record (MBR) template, scanned shop-floor BMR PDFs (or MES logs), ERP material issue logs, equipment cleaning/calibration logs, label reconciliation sheets.
-* **Processing Required:**
-  * OCR + handwriting recognition for timestamps, weights, IPC values, and operator initials.
-  * Rule-based ALCOA+ compliance engine (blank fields, date sequences, strike-throughs, calibration validity).
-  * Mass-balance and label-yield calculator.
-* **Generated Output:** Compiled, indexed BMR packet + **Exception Summary Report** (Review-by-Exception) flagging only anomalies, missing signatures, or out-of-range steps.
+## Environment Configuration
 
-## Module 2: QC Laboratory Dossier & Certificate of Analysis (CoA)
-* **Effort & Size:** 1–3 pages (CoA) + 20–80 pages (raw QC file); 1–5 days.
-* **UI Inputs:** Batch number (Lot N°), material type (Raw Material vs. Finished Product), pharmacopeia standard (EP, USP, or internal AMM spec).
-* **Data/Files Needed:** Approved Product Specification Sheet, raw instrument exports (HPLC/GC chromatograms, UV-Vis, Karl Fischer, dissolution CSV/PDFs), reference standard certificates, analyst qualification matrix.
-* **Processing Required:**
-  * Deterministic formula engine (assay potency, relative retention times, impurity percentages directly from raw peak areas).
-  * Specification comparator auto-flagging Out-of-Specification (OOS) or Out-of-Trend (OOT) values.
-* **Generated Output:** Standardized CoA + indexed Raw Analytical Dossier linking every result to its chromatogram and instrument ID.
+Copy the `.env.example` inside each folder if customizing defaults (all services work out-of-the-box with zero `.env` setup):
 
-## Module 3: Analytical Method Transfer Protocol & Report
-* **Effort & Size:** 15–60 pages (+ raw chromatograms); 2–6 weeks (up to 12 weeks for full revalidation).
-* **UI Inputs:** Product & test name, transfer type (Comparative Testing, Co-validation, Full Revalidation), Originating vs. Receiving lab names, acceptance criteria (e.g., $\le 2.0\%$ mean difference, RSD limits).
-* **Data/Files Needed:** Originating Method Validation Report (ICH Q2), Standard Analytical Procedure (SOP), paired lab datasets (CSV/Excel from both labs), receiving lab instrument IQ/OQ/PQ records.
-* **Processing Required:**
-  * Statistical engine (mean, standard deviation, %RSD, two-sample t-test / TOST equivalence test).
-  * Two-stage generator: Stage 1 drafts the Transfer Protocol; Stage 2 ingests paired lab data to generate the Final Transfer Report.
-* **Generated Output:** ANPP-compliant Transfer Protocol and Final Statistical Transfer Report.
-
-## Module 4: Deviation / OOS Investigation & CAPA Report
-* **Effort & Size:** 5–40+ pages; 3–5 days (Phase I) to 15–45 days (Phase II).
-* **UI Inputs:** Event category (Lab OOS, Manufacturing Deviation, Equipment Failure, Raw Material), affected batch number(s), discovery timestamp, brief 2–3 sentence incident summary.
-* **Data/Files Needed:** BMR & LIMS records for affected batch, equipment maintenance/calibration logs, environmental monitoring data, historical Deviation/CAPA database (past 24 months), ERP batch genealogy.
-* **Processing Required:**
-  * Chronological timeline reconstructor (operator actions + machine logs + lab timestamps).
-  * Semantic search across historical deviations to surface recurring root causes.
-  * Impact-assessment logic listing all other batches sharing the same raw material lot or equipment.
-* **Generated Output:** Structured Phase I / Phase II Investigation Report (5-Whys / Fishbone root cause draft, impacted batch list, proposed CAPA table with owners/due dates).
-
-## Module 5: Written Quality Unit SOPs (Procédures Opératoires Standardisées)
-* **Effort & Size:** 5–25 pages per SOP; 1–3 weeks.
-* **UI Inputs:** SOP title, department (QA, QC, Production, Warehouse), trigger (New, Periodic Revision, Regulatory Update), role responsibility matrix.
-* **Data/Files Needed:** Company SOP Master Template, previous SOP version (if revising), linked Change Control/CAPA, reference regulatory text (e.g., Decree 22-247, ANPP note) or equipment manual.
-* **Processing Required:**
-  * Grounded technical writer LLM restricted strictly to uploaded regulatory/equipment sources.
-  * Cross-reference checker verifying cited form numbers and sub-SOPs exist and are active.
-* **Generated Output:** Formatted SOP Draft + Redline / Change Summary Table + Operator Training Quiz Questions.
-
-## Module 6: Annual Product Quality Review (APQR / RQP)
-* **Effort & Size:** 50–250+ pages per product/year; 4–6 weeks per product.
-* **UI Inputs:** Product name / AMM registration number, 12-month review period.
-* **Data/Files Needed:** ERP Batch Master List (manufactured, rejected, reworked), LIMS Export (all assay, dissolution, impurity, stability results), QMS Export Logs (deviations, OOS, CAPAs, change controls, complaints, recalls, supplier audits), previous year's APQR.
-* **Processing Required:**
-  * Statistical Process Control (SPC) engine computing control charts, mean, standard deviation, and process capability indices ($C_{pk}$, $P_{pk}$).
-  * Trend-detection rules flagging gradual assay drift or rising rejection rates.
-* **Generated Output:** Complete APQR document with auto-generated statistical charts, summary tables, and executive conclusions on process stability/revalidation needs.
-
-## Module 7: Post-Release Batch Recall & Withdrawal Dossier
-* **Effort & Size:** 10–50+ pages; 24–72 hours (initial alert) + 2–4 weeks (closure).
-* **UI Inputs:** Defective batch number(s), defect severity class (Class I, II, III), nature of defect, linked Deviation/Complaint ID.
-* **Data/Files Needed:** ERP/WMS Distribution Logs (produced, quarantined, shipped by wholesaler, invoice, date, quantity), ANPP Official Notification Templates, (Stage 2) Wholesaler Return Notes & Destruction Certificates.
-* **Processing Required:**
-  * Instant batch-genealogy and shipment aggregator mapping 100% of distributed units.
-  * Reconciliation calculator: $\text{Manufactured Qty} = \text{Warehouse Quarantine} + \text{Returned Qty} + \text{Unrecovered Qty}$ (% recovery rate).
-* **Generated Output:** Stage 1 Emergency Notification Package (ANPP alert + distribution list) and Stage 2 Final Recall Closure Report (reconciliation ledger + root-cause summary).
+| Service | File | Variables | Default |
+| :--- | :--- | :--- | :--- |
+| **Frontend** | [`frontend/.env.example`](frontend/.env.example) | `NEXT_PUBLIC_API_BASE_URL` | `http://localhost:4000` |
+| **Backend** | [`backend/.env.example`](backend/.env.example) | `PORT`, `AI_MODE` (`mock` \| `live`), `AI_BASE_URL`, `PHARMADOSS_DATA_DIR` | `4000`, `mock`, `https://kodikos-kukm.onrender.com` |
+| **AI Service** | [`ai-service/.env.example`](ai-service/.env.example) | `PORT`, `QWEN_API_KEY` *(optional)*, `QWEN_BASE_URL`, `QWEN_MODEL` | `8000` |
 
 ---
 
-# Compliance, Data Integrity & AI Guardrails
+## AI Service API Contract (`ai-service/`)
 
-Any developer or AI assistant contributing to this codebase must adhere to the following non-negotiable pharmaceutical engineering rules.
+- **Live Deployed RAG Endpoint:** `https://kodikos-kukm.onrender.com` (`GET /health` -> `{"status": "ok", "service": "gmp-7-pipeline-rag"}`)
 
-## 1. ALCOA+ Data Integrity Rules
-All data handled and generated by the system must satisfy ALCOA+ principles:
-* **Attributable:** Every edit, AI generation event, and human approval must log User ID, Role, and Timestamp.
-* **Legible & Contemporaneous:** Source files are stored immutably; raw uploads are never overwritten.
-* **Original & Accurate:** Deterministic calculations must pull from raw source data, never from LLM-generated text.
-* **Complete, Consistent, Enduring, Available:** Full audit trails must be exportable for ANPP, EMA, or FDA inspections.
+The NestJS backend (`backend/src/ai-bridge/ai-bridge.service.ts`) integrates with `ai-service/` over HTTP:
 
-## 2. AI Hallucination & Safety Guardrails
-1. **No LLM Math:** Never prompt an LLM to calculate yields, potency, $C_{pk}$, t-tests, or recall reconciliation percentages. Route all numerical computations to deterministic code (e.g., Python `scipy`/`pandas`) and pass the verified results into the document template.
-2. **Mandatory Source Grounding:** Any narrative text generated by an LLM (e.g., Deviation root-cause summary, SOP steps) must include inline citations pointing to specific document IDs, page numbers, or database row IDs. If source data is missing, the AI must output `[MISSING DATA - PHARMACIST INPUT REQUIRED]` rather than guessing.
-3. **No Autonomous Disposition:** The system must never output "Batch Approved" or "Batch Released" on its own. It may only output statuses such as `Draft Ready for QA Review`, `Exceptions Detected`, or `Pending Pharmacist Sign-Off`.
-
-## 3. Audit Trail & Versioning Requirements
-* **Immutable Audit Log:** Track every action: `FILE_UPLOADED`, `OCR_EXTRACTED`, `RULE_CHECK_FAILED`, `AI_DRAFT_GENERATED`, `HUMAN_EDITED`, `EXCEPTION_RESOLVED`, `PHARMACIST_SIGNED`.
-* **Template Version Control:** Master Batch Records (MBRs), Product Specifications, and SOP Templates must be strictly versioned so that historical reports always reference the exact specification active on the date of manufacture.
+- **`GET /health`** -> `{"status": "ok", "service": "gmp-7-pipeline-rag"}`
+- **`POST /run`** — Accepts `{ pipeline_id, inputs, actor_id, actor_role }` for the 7 pipelines:
+  1. `pipeline_bmr_review` (`product_code`, `batch_number`, opt: `input_qty`, `output_qty`, `waste_qty`)
+  2. `pipeline_qc_coa` (`batch_number`, `material_type`, opt: `measured`, `spec_min`, `spec_max`)
+  3. `pipeline_method_transfer` (`product_code`, `test_name`, opt: `originating_vals`, `receiving_vals`)
+  4. `pipeline_deviation_capa` (`event_category`, `batch_number`)
+  5. `pipeline_sop_authoring` (`sop_title`, `department`)
+  6. `pipeline_apqr` (`product_code`, `review_period`, opt: `values`, `lsl`, `usl`)
+  7. `pipeline_batch_recall` (`batch_number`, `severity_class`, opt: `produced`, `in_house`, `returned`, `quarantined`, `destroyed`)
+- **`POST /sign-off`** — Records internal pharmacist review against `{ snapshot_id, actor_id, actor_role }`.
 
 ---
 
-## Deployed Production Stack (Kodikos 3.0)
+## Automated Verification & Tests
 
-| Layer | Technology | Hosting / Endpoint |
-| :--- | :--- | :--- |
-| **Frontend UI** | Next.js 15 (App Router, TypeScript, Tailwind CSS) | Vercel — https://pharmadoss.vercel.app |
-| **Backend Orchestrator & PDF Studio** | NestJS 11 (TypeScript, PDFKit A4 Engine, SheetJS .xlsx/.csv, JSON Store) | Render — https://pharmadoss-backend.onrender.com |
-| **AI 7-Pipeline RAG Microservice** | Python 3.12+ (SQLite TF-IDF Dual-Mode Retriever + Deterministic Tools + 9-Step Orchestrator) | Render — https://kodikos-kukm.onrender.com |
-| **Design System & Prototype** | Figma (1440px Desktop, 1024px Tablet, 390px Mobile + Interactive Prototype) | https://www.figma.com/design/1bixUJG57bpSng1udroArP/Untitled?node-id=3-4 |
+```bash
+# 1. Backend build + deterministic & PDF studio unit tests
+cd backend
+npm run build
+npm test
+
+# 2. Frontend production build & TypeScript check
+cd ../frontend
+npm run build
+
+# 3. AI service module sanity check (from ai-service/)
+cd ../ai-service
+# PowerShell: $env:PYTHONPATH="src"; python -c "import rag.api; print('OK')"
+# bash:       PYTHONPATH=src python3 -c "import rag.api; print('OK')"
+```
+
+---
+
+## Compliance & Verification Guardrails
+
+- **Human-in-the-Loop Only:** Deterministic verification (`DETERMINISTIC`) is strictly separated from AI narrative/rag synthesis (`AI`). The system uses draft/review statuses (`"Draft Ready for QA Review"`, `"Exceptions Detected"`, `"Pending Pharmacist Sign-Off"`, `"Draft Blocked - Verification Failed"`) and **never** outputs automated `"Batch Approved"` or `"Batch Released"` dispositions.
+- **Internal Sign-Off vs. Law No. 26-02:** Pharmacist review confirmation enforces separation of duties (Executive Decree No. 22-247) and logs `PHARMACIST_REVIEW_CONFIRMED` as an **internal workflow gate**, explicitly distinguished from a qualified electronic signature under Algerian **Law No. 26-02**.
+- **ALCOA+ Traceability:** Original uploaded inputs, generated titles/tables, exception dismissal rationales, and section edits preserve original values in the audit trail.
+
+---
+
+## Sample Datasets (`/sample-data`)
+
+- [`sample-data/synthetic_bmr_lot089.csv`](sample-data/synthetic_bmr_lot089.csv) & [`.xlsx`](sample-data/synthetic_bmr_lot089.xlsx) — **M1 (BMR)**
+- [`sample-data/synthetic_qc_assay_lot089.csv`](sample-data/synthetic_qc_assay_lot089.csv) — **M2 (QC / CoA)**
+- [`sample-data/synthetic_method_transfer_lot089.csv`](sample-data/synthetic_method_transfer_lot089.csv) — **M3 (Method Transfer)**
+- [`sample-data/synthetic_deviation_dev087.csv`](sample-data/synthetic_deviation_dev087.csv) — **M4 (Deviation / CAPA)**
+- [`sample-data/synthetic_sop_qa014.csv`](sample-data/synthetic_sop_qa014.csv) — **M5 (Quality SOPs)**
+- [`sample-data/synthetic_apqr_pct2026.csv`](sample-data/synthetic_apqr_pct2026.csv) — **M6 (APQR)**
+- [`sample-data/synthetic_recall_wholesalers.csv`](sample-data/synthetic_recall_wholesalers.csv) — **M7 (Recall / ANPP)**
+
+---
+
+## Kodikos 3.0 Submission Links
+
+- **Figma Design & Prototype:** [PharmaDoss Figma File (`1bixUJG57bpSng1udroArP`)](https://www.figma.com/design/1bixUJG57bpSng1udroArP)
+- **Google Drive:** [PharmaDoss Drive Link](https://drive.google.com/file/d/1b5BkI-JFQgSXLT2GHPgvYRWdQexu9HmZ/view?usp=sharing)
+
+---
+
+## Mandatory Kodikos 3.0 Declarations
+
+### Open-Source Libraries Used
+- **Backend (`NestJS`):** `@nestjs/core`, `@nestjs/common`, `@nestjs/platform-express`, `reflect-metadata`, `rxjs`, `multer`, `xlsx` (SheetJS), `pdfkit`, `typescript`
+- **Frontend (`Next.js`):** `next`, `react`, `react-dom`, `tailwindcss`, `postcss`, `autoprefixer`, `typescript`
+- **AI Service (`Python`):** Python Standard Library (`http.server`, `sqlite3`, `json`, `csv`, `re`), `python-docx`, `pandas`, `numpy`
+
+
+
+
