@@ -17,6 +17,11 @@ pharmadoss/
 │   ├── gmp_datasets/  # Curated GMP & regulatory corpus ingested by the RAG service
 │   ├── Dockerfile
 │   └── requirements.txt
+├── docs/          # Technical specification, Business Evidence Pack & Marketing Document
+│   ├── TECHNICAL_DOCUMENT.md       # Complete system architecture, 7-module specs & compliance rules
+│   ├── Business_Evidence_Pack.pdf  # Customer validation, pricing, market sizing, GTM & legal map
+│   ├── marketing_document.pdf      # Positioning, 2-pillar outreach strategy & LinkedIn proof
+│   └── linkedin-outreach-proof.jpg # Outreach proof screenshot to Algerian medicine fabricators
 └── sample-data/   # Ready-to-run synthetic .csv / .xlsx demo files for all 7 modules
 ```
 
@@ -157,8 +162,14 @@ cd ../ai-service
 
 ## Kodikos 3.0 Submission Links
 
-- **Figma Design & Prototype:** [PharmaDoss Figma File (`1bixUJG57bpSng1udroArP`)](https://www.figma.com/design/1bixUJG57bpSng1udroArP)
-- **Google Drive:** [PharmaDoss Drive Link](https://drive.google.com/file/d/1b5BkI-JFQgSXLT2GHPgvYRWdQexu9HmZ/view?usp=sharing)
+- **Live Deployed App (Vercel Frontend):** https://pharmadoss.vercel.app
+- **Live Backend API (Render):** https://pharmadoss-backend.onrender.com
+- **Live AI RAG Microservice (Render):** https://kodikos-kukm.onrender.com
+- **Demo Video (Google Drive):** [PharmaDoss Demo Video](https://drive.google.com/file/d/1b5BkI-JFQgSXLT2GHPgvYRWdQexu9HmZ/view?usp=sharing)
+- **Figma Design & Prototype:** [PharmaDoss Figma File (`1bixUJG57bpSng1udroArP`)](https://www.figma.com/design/1bixUJG57bpSng1udroArP/Untitled?node-id=3-4&t=7qcR5wTkQq70Fci3-1)
+- **Technical Specification:** [`docs/TECHNICAL_DOCUMENT.md`](docs/TECHNICAL_DOCUMENT.md)
+- **Business Evidence Pack:** [`docs/Business_Evidence_Pack.pdf`](docs/Business_Evidence_Pack.pdf)
+- **Marketing Document:** [`docs/marketing_document.pdf`](docs/marketing_document.pdf)
 
 ---
 
