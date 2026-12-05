@@ -17,7 +17,9 @@ export interface AuditEventRecord {
 
 @Injectable()
 export class AuditService implements OnModuleInit {
-  private readonly dataDir = path.resolve(process.cwd(), 'data');
+  private readonly dataDir = process.env.PHARMADOSS_DATA_DIR
+    ? path.resolve(process.env.PHARMADOSS_DATA_DIR)
+    : path.resolve(process.cwd(), 'data');
   private readonly auditFilePath = path.join(this.dataDir, 'audit.json');
   private events: AuditEventRecord[] = [];
 

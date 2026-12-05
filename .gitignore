@@ -1,17 +1,30 @@
-# Dependencies & build artifacts
+# Archived prototypes, research PDFs, and external datasets (kept local, excluded from Git)
+_archive/
+gmp_datasets/
+
+# Node dependencies & build artifacts
 node_modules/
 backend/dist/
 frontend/.next/
 frontend/out/
 *.tsbuildinfo
 
-# Local runtime state & immutable test uploads (keep folder cleanly via .gitkeep)
+# Backend local runtime state & demo test files (keep directory via .gitkeep)
 backend/data/store.json
 backend/data/audit.json
+backend/data/settings.json
 backend/data/uploads/
+backend/data/dossiers/
+backend/data/archive/
 
-# Large downloaded external reference datasets (~1.27 GB, reproducible via fetch_gmp_datasets.py)
-gmp_datasets/
+# Python AI-service runtime artifacts & local environments
+ai-service/.venv/
+ai-service/venv/
+ai-service/**/__pycache__/
+*.py[cod]
+*.db
+ai-service/outputs/*.json
+ai-service/outputs/*.docx
 
 # Environment & OS files
 .env

@@ -12,6 +12,7 @@ import {
   STATUS_LABELS,
 } from '@/config/app.config';
 import { FilePreviewResponse, GmpModuleDefinition, RunRecord, SourceRef } from '@/types/gmp';
+import { PdfStudioPane } from './PdfStudioPane';
 
 interface TwoPaneViewerProps {
   locale: Locale;
@@ -19,6 +20,8 @@ interface TwoPaneViewerProps {
   moduleDef?: GmpModuleDefinition;
   activePersona: Persona;
   onRunUpdated: (updated: RunRecord) => void;
+  onRunRemoved: () => Promise<void>;
+  onSaveJson: () => Promise<{ savedPath: string; fileName: string; run: RunRecord }>;
   onOpenAudit: () => void;
   onStartNewRun: () => void;
 }
@@ -29,11 +32,15 @@ export function TwoPaneViewer({
   moduleDef,
   activePersona,
   onRunUpdated,
+  onRunRemoved,
+  onSaveJson,
   onOpenAudit,
   onStartNewRun,
 }: TwoPaneViewerProps) {
   const t = I18N[locale];
   const [mobilePane, setMobilePane] = useState<'draft' | 'source'>('draft');
+  const [rightMode, setRightMode] = useState<'source' | 'pdf'>('source');
+  const [pdfRefreshTick, setPdfRefreshTick] = useState(0);
   const [sourceExpanded, setSourceExpanded] = useState(false);
   const [activeFileId, setActiveFileId] = useState<string>(run.files[0]?.file_id || '');
   const [highlightRef, setHighlightRef] = useState<SourceRef | null>(null);
@@ -47,13 +54,43 @@ export function TwoPaneViewer({
   const [dismissReason, setDismissReason] = useState('');
   const [dismissError, setDismissError] = useState<string | null>(null);
 
-  // Section human edit state
+  // Section human edit, add, remove state
   const [editingSecId, setEditingSecId] = useState<string | null>(null);
+  const [editTitle, setEditTitle] = useState('');
   const [editContent, setEditContent] = useState('');
   const [editReason, setEditReason] = useState('');
   const [editError, setEditError] = useState<string | null>(null);
   const [showOriginalMap, setShowOriginalMap] = useState<Record<string, boolean>>({});
+  const [addingSection, setAddingSection] = useState(false);
+  const [newSecTitle, setNewSecTitle] = useState('');
+  const [newSecContent, setNewSecContent] = useState('');
+  const [addSecError, setAddSecError] = useState<string | null>(null);
+  const [removeSecTargetId, setRemoveSecTargetId] = useState<string | null>(null);
+  const [removeSecReason, setRemoveSecReason] = useState('');
+  const [removeSecError, setRemoveSecError] = useState<string | null>(null);
+  const [showRemovedSections, setShowRemovedSections] = useState(false);
+
+  // Run metadata edit, archive/delete, and PC JSON save state
+  const [savingJson, setSavingJson] = useState(false);
+  const [saveToast, setSaveToast] = useState<string | null>(null);
+  const [editingMetadata, setEditingMetadata] = useState(false);
+  const [metaInputs, setMetaInputs] = useState<Record<string, string>>(run.inputs || {});
+  const [metaReason, setMetaReason] = useState('');
+  const [metaError, setMetaError] = useState<string | null>(null);
+  const [archivePanelOpen, setArchivePanelOpen] = useState(false);
+  const [archiveReason, setArchiveReason] = useState('');
+  const [archiveError, setArchiveError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setMetaInputs(run.inputs || {});
+    setEditingMetadata(false);
+    setArchivePanelOpen(false);
+    setAddingSection(false);
+    setEditingSecId(null);
+    setRemoveSecTargetId(null);
+    setSaveToast(null);
+  }, [run.run_id]);
 
   const sourceScrollerRef = useRef<HTMLDivElement>(null);
   const tabDraftRef = useRef<HTMLButtonElement>(null);
@@ -135,6 +172,7 @@ export function TwoPaneViewer({
     setActiveFileId(ref.file_id);
     setHighlightRef(ref);
     setScrollTick((n) => n + 1);
+    setRightMode('source');
     setMobilePane('source');
     if (window.innerWidth < 1024) {
       requestAnimationFrame(() => {
@@ -143,6 +181,158 @@ export function TwoPaneViewer({
     }
     const locType = LOCATION_LABELS[ref.location_type]?.[locale] || ref.location_type;
     setLiveAnnouncement(`${t.anchorSyncedPrefix}: ${locType} ${ref.location}`);
+  };
+
+  const notifyRunChanged = (updated: RunRecord) => {
+    onRunUpdated(updated);
+    setPdfRefreshTick((n) => n + 1);
+  };
+
+  const handleSaveJson = async () => {
+    setSavingJson(true);
+    setActionError(null);
+    setSaveToast(null);
+    try {
+      const saved = await onSaveJson();
+      notifyRunChanged(saved.run);
+      setSaveToast(`${t.savedToToastPrefix} ${saved.savedPath}`);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : t.runSubmitError);
+    } finally {
+      setSavingJson(false);
+    }
+  };
+
+  const handleSaveMetadata = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!metaReason.trim()) {
+      setMetaError(locale === 'fr' ? 'Motif ALCOA+ obligatoire.' : 'ALCOA+ justification is required.');
+      return;
+    }
+    setMetaError(null);
+    try {
+      const res = await fetch(`${APP_CONFIG.apiBaseUrl}/api/runs/${run.run_id}/inputs`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          inputs: metaInputs,
+          reason: metaReason,
+          user: { id: activePersona.id, name: activePersona.name, role: activePersona.role },
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || `HTTP ${res.status}`);
+      }
+      const updated = (await res.json()) as RunRecord;
+      notifyRunChanged(updated);
+      setEditingMetadata(false);
+      setMetaReason('');
+    } catch (err) {
+      setMetaError(err instanceof Error ? err.message : t.runSubmitError);
+    }
+  };
+
+  const handleAddSection = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newSecTitle.trim() || !newSecContent.trim()) {
+      setAddSecError(locale === 'fr' ? 'Titre et contenu requis.' : 'Title and content are required.');
+      return;
+    }
+    setAddSecError(null);
+    try {
+      const res = await fetch(`${APP_CONFIG.apiBaseUrl}/api/runs/${run.run_id}/sections`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: newSecTitle,
+          content: newSecContent,
+          user: { id: activePersona.id, name: activePersona.name, role: activePersona.role },
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || `HTTP ${res.status}`);
+      }
+      const updated = (await res.json()) as RunRecord;
+      notifyRunChanged(updated);
+      setAddingSection(false);
+      setNewSecTitle('');
+      setNewSecContent('');
+    } catch (err) {
+      setAddSecError(err instanceof Error ? err.message : t.runSubmitError);
+    }
+  };
+
+  const handleRemoveSection = async (sectionId: string) => {
+    if (!removeSecReason.trim()) {
+      setRemoveSecError(locale === 'fr' ? 'Motif ALCOA+ obligatoire.' : 'ALCOA+ reason is required.');
+      return;
+    }
+    setRemoveSecError(null);
+    try {
+      const res = await fetch(`${APP_CONFIG.apiBaseUrl}/api/runs/${run.run_id}/sections/${sectionId}`, {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          reason: removeSecReason,
+          user: { id: activePersona.id, name: activePersona.name, role: activePersona.role },
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || `HTTP ${res.status}`);
+      }
+      const updated = (await res.json()) as RunRecord;
+      notifyRunChanged(updated);
+      setRemoveSecTargetId(null);
+      setRemoveSecReason('');
+    } catch (err) {
+      setRemoveSecError(err instanceof Error ? err.message : t.runSubmitError);
+    }
+  };
+
+  const handleRestoreSection = async (sectionId: string) => {
+    try {
+      const res = await fetch(`${APP_CONFIG.apiBaseUrl}/api/runs/${run.run_id}/sections/${sectionId}/restore`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          user: { id: activePersona.id, name: activePersona.name, role: activePersona.role },
+        }),
+      });
+      if (res.ok) {
+        notifyRunChanged((await res.json()) as RunRecord);
+      }
+    } catch {
+      // Ignore transient failure
+    }
+  };
+
+  const handleRemoveOrArchiveRun = async (mode: 'archive' | 'delete') => {
+    if (mode === 'archive' && !archiveReason.trim()) {
+      setArchiveError(locale === 'fr' ? 'Motif ALCOA+ obligatoire.' : 'ALCOA+ reason is required.');
+      return;
+    }
+    setArchiveError(null);
+    try {
+      const res = await fetch(`${APP_CONFIG.apiBaseUrl}/api/runs/${run.run_id}`, {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode,
+          reason: archiveReason.trim() || 'Draft deleted from workspace',
+          user: { id: activePersona.id, name: activePersona.name, role: activePersona.role },
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || `HTTP ${res.status}`);
+      }
+      await onRunRemoved();
+    } catch (err) {
+      setArchiveError(err instanceof Error ? err.message : t.runSubmitError);
+    }
   };
 
   const handleResolveException = async (
@@ -176,7 +366,7 @@ export function TwoPaneViewer({
       const updated = (await res.json()) as RunRecord;
       setDismissTargetId(null);
       setDismissReason('');
-      onRunUpdated(updated);
+      notifyRunChanged(updated);
       setLiveAnnouncement(`${DECISION_LABELS[decision]?.[locale] || decision}`);
     } catch (err) {
       setActionError(err instanceof Error ? err.message : t.runSubmitError);
@@ -198,16 +388,20 @@ export function TwoPaneViewer({
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          title: editTitle,
           content: editContent,
           reason: editReason,
           user: { id: activePersona.id, name: activePersona.name, role: activePersona.role },
         }),
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || `HTTP ${res.status}`);
+      }
       const updated = (await res.json()) as RunRecord;
       setEditingSecId(null);
       setEditReason('');
-      onRunUpdated(updated);
+      notifyRunChanged(updated);
       setLiveAnnouncement(t.saveEditBtn);
     } catch (err) {
       setEditError(err instanceof Error ? err.message : t.runSubmitError);
@@ -229,7 +423,7 @@ export function TwoPaneViewer({
         throw new Error(err.message || `HTTP ${res.status}`);
       }
       const updated = (await res.json()) as RunRecord;
-      onRunUpdated(updated);
+      notifyRunChanged(updated);
       setLiveAnnouncement(t.signOffDoneLabel);
     } catch (err) {
       setActionError(err instanceof Error ? err.message : t.runSubmitError);
@@ -294,20 +488,136 @@ export function TwoPaneViewer({
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
+              onClick={handleSaveJson}
+              disabled={savingJson}
+              className="inline-flex h-9 items-center justify-center rounded bg-[var(--brand-accent)] px-3 text-xs font-semibold text-[var(--ink-on-primary)] hover:bg-[var(--brand-accent-hover)] disabled:opacity-60"
+            >
+              💾 {savingJson ? t.savingJsonBtn : t.saveJsonBtn}
+            </button>
+            {!run.review_confirmed && (
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingMetadata((v) => !v);
+                  setArchivePanelOpen(false);
+                }}
+                className="inline-flex h-9 items-center justify-center rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-canvas)]"
+              >
+                ✎ {t.editMetadataBtn}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setArchivePanelOpen((v) => !v);
+                setEditingMetadata(false);
+              }}
+              className="inline-flex h-9 items-center justify-center rounded border border-[var(--border-danger-soft)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--ink-danger)] hover:bg-[var(--bg-danger-soft)]"
+            >
+              {t.archiveRunBtn}
+            </button>
+            <button
+              type="button"
               onClick={onOpenAudit}
-              className="inline-flex h-9 min-w-[132px] items-center justify-center rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 text-xs font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-canvas)]"
+              className="inline-flex h-9 items-center justify-center rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-canvas)]"
             >
               {t.auditDrawerBtn}
             </button>
             <button
               type="button"
               onClick={onStartNewRun}
-              className="inline-flex h-9 min-w-[132px] items-center justify-center rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 text-xs font-semibold text-[var(--brand-accent)] hover:bg-[var(--bg-canvas)]"
+              className="inline-flex h-9 items-center justify-center rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--brand-accent)] hover:bg-[var(--bg-canvas)]"
             >
               + {t.newRunBtn}
             </button>
           </div>
         </div>
+
+        {saveToast && (
+          <p role="status" className="mt-2.5 rounded border border-[var(--border-success-soft)] bg-[var(--bg-success-soft)] px-3 py-1.5 font-mono text-[11px] font-medium text-[var(--ink-success)]">
+            ✓ {saveToast}
+          </p>
+        )}
+
+        {editingMetadata && !run.review_confirmed && (
+          <form onSubmit={handleSaveMetadata} className="mt-3 space-y-2.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {Object.entries(metaInputs).map(([key, val]) => (
+                <div key={key}>
+                  <label htmlFor={`meta-${run.run_id}-${key}`} className="mb-1 block text-[11px] font-semibold text-[var(--ink-primary)]">
+                    {key}
+                  </label>
+                  <input
+                    id={`meta-${run.run_id}-${key}`}
+                    type="text"
+                    value={val}
+                    onChange={(e) => setMetaInputs((prev) => ({ ...prev, [key]: e.target.value }))}
+                    className="w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs"
+                  />
+                </div>
+              ))}
+            </div>
+            <div>
+              <label htmlFor={`meta-reason-${run.run_id}`} className="mb-1 block text-[11px] font-semibold text-[var(--ink-primary)]">
+                {t.metadataReasonLabel}
+              </label>
+              <input
+                id={`meta-reason-${run.run_id}`}
+                type="text"
+                value={metaReason}
+                onChange={(e) => setMetaReason(e.target.value)}
+                className="w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs"
+              />
+            </div>
+            {metaError && <p role="alert" className="text-xs font-semibold text-[var(--ink-danger)]">{metaError}</p>}
+            <div className="flex gap-2">
+              <button type="submit" className="rounded bg-[var(--brand-accent)] px-3 py-1 text-xs font-semibold text-[var(--ink-on-primary)]">
+                {t.saveMetadataBtn}
+              </button>
+              <button type="button" onClick={() => setEditingMetadata(false)} className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 text-xs text-[var(--ink-muted)]">
+                {t.cancelBtn}
+              </button>
+            </div>
+          </form>
+        )}
+
+        {archivePanelOpen && (
+          <div className="mt-3 space-y-2 rounded border border-[var(--border-danger-soft)] bg-[var(--bg-danger-soft)] p-3">
+            <label htmlFor={`arch-reason-${run.run_id}`} className="block text-[11px] font-semibold text-[var(--ink-danger)]">
+              {t.archiveReasonLabel}
+            </label>
+            <input
+              id={`arch-reason-${run.run_id}`}
+              type="text"
+              value={archiveReason}
+              onChange={(e) => setArchiveReason(e.target.value)}
+              placeholder={t.removeReasonPlaceholder}
+              className="w-full rounded border border-[var(--border-danger-soft)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs"
+            />
+            {archiveError && <p role="alert" className="text-xs font-semibold text-[var(--ink-danger)]">{archiveError}</p>}
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => handleRemoveOrArchiveRun('archive')}
+                className="rounded border border-[var(--border-amber-soft)] bg-[var(--bg-amber-soft)] px-3 py-1 text-xs font-semibold text-[var(--ink-amber)]"
+              >
+                {t.archiveRunConfirmBtn}
+              </button>
+              {!run.review_confirmed && (
+                <button
+                  type="button"
+                  onClick={() => handleRemoveOrArchiveRun('delete')}
+                  className="rounded bg-[var(--ink-danger)] px-3 py-1 text-xs font-semibold text-[var(--ink-on-primary)]"
+                >
+                  {t.deleteRunConfirmBtn}
+                </button>
+              )}
+              <button type="button" onClick={() => setArchivePanelOpen(false)} className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 text-xs text-[var(--ink-muted)]">
+                {t.cancelBtn}
+              </button>
+            </div>
+          </div>
+        )}
 
         <div className="mt-3 grid grid-cols-2 gap-2.5 border-t border-[var(--border-subtle)] pt-3 sm:grid-cols-4">
           <div className="rounded bg-[var(--bg-canvas)] px-3 py-2">
@@ -541,25 +851,102 @@ export function TwoPaneViewer({
             className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4"
             aria-labelledby="sec-heading"
           >
-            <h2 id="sec-heading" className="text-sm font-semibold text-[var(--brand-primary)]">
-              {t.draftSectionsTitle}
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 id="sec-heading" className="text-sm font-semibold text-[var(--brand-primary)]">
+                {t.draftSectionsTitle}
+              </h2>
+              <div className="flex flex-wrap items-center gap-3">
+                {run.draft_sections.some((s) => s.removed) && (
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] font-medium text-[var(--ink-muted)]">
+                    <input
+                      type="checkbox"
+                      checked={showRemovedSections}
+                      onChange={(e) => setShowRemovedSections(e.target.checked)}
+                    />
+                    <span>{t.showRemovedLabel} ({run.draft_sections.filter((s) => s.removed).length})</span>
+                  </label>
+                )}
+                {!run.review_confirmed && (
+                  <button
+                    type="button"
+                    onClick={() => setAddingSection((v) => !v)}
+                    className="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs font-semibold text-[var(--brand-accent)] hover:bg-[var(--bg-subtle)]"
+                  >
+                    {t.addSectionBtn}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {addingSection && !run.review_confirmed && (
+              <form onSubmit={handleAddSection} className="mt-3 space-y-2.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3">
+                <div>
+                  <label htmlFor={`new-sec-title-${run.run_id}`} className="mb-1 block text-[11px] font-semibold text-[var(--ink-primary)]">
+                    {t.newSectionTitleLabel}
+                  </label>
+                  <input
+                    id={`new-sec-title-${run.run_id}`}
+                    type="text"
+                    value={newSecTitle}
+                    onChange={(e) => setNewSecTitle(e.target.value)}
+                    className="w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs"
+                  />
+                </div>
+                <div>
+                  <label htmlFor={`new-sec-content-${run.run_id}`} className="mb-1 block text-[11px] font-semibold text-[var(--ink-primary)]">
+                    {t.newSectionContentLabel}
+                  </label>
+                  <textarea
+                    id={`new-sec-content-${run.run_id}`}
+                    rows={3}
+                    value={newSecContent}
+                    onChange={(e) => setNewSecContent(e.target.value)}
+                    className="w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs"
+                  />
+                </div>
+                {addSecError && <p role="alert" className="text-[11px] font-semibold text-[var(--ink-danger)]">{addSecError}</p>}
+                <div className="flex gap-2">
+                  <button type="submit" className="rounded bg-[var(--brand-accent)] px-3 py-1 text-xs font-semibold text-[var(--ink-on-primary)]">
+                    {t.saveNewSectionBtn}
+                  </button>
+                  <button type="button" onClick={() => setAddingSection(false)} className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 text-xs text-[var(--ink-muted)]">
+                    {t.cancelBtn}
+                  </button>
+                </div>
+              </form>
+            )}
 
             <div className="mt-3 space-y-4">
-              {run.draft_sections.map((sec) => {
+              {run.draft_sections
+                .filter((sec) => showRemovedSections || !sec.removed)
+                .map((sec) => {
                 const isEditing = editingSecId === sec.section_id;
-                const hasBeenEdited = sec.content !== sec.original_content;
+                const hasBeenEdited =
+                  sec.content !== sec.original_content ||
+                  Boolean(sec.original_title && sec.title !== sec.original_title);
                 const showOrig = Boolean(showOriginalMap[sec.section_id]);
                 const editErrId = `edit-err-${sec.section_id}`;
 
                 return (
-                  <article key={sec.section_id} className="space-y-2.5 rounded border border-[var(--border-subtle)] p-3.5">
+                  <article
+                    key={sec.section_id}
+                    className={`space-y-2.5 rounded border p-3.5 ${
+                      sec.removed
+                        ? 'border-[var(--border-danger-soft)] bg-[var(--bg-danger-soft)] opacity-85'
+                        : 'border-[var(--border-subtle)]'
+                    }`}
+                  >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex min-w-0 flex-wrap items-center gap-2">
                         <h3 className="text-sm font-semibold text-[var(--brand-primary)]">{sec.title}</h3>
                         <span className="rounded bg-[var(--bg-canvas)] px-2 py-0.5 text-[10px] font-semibold text-[var(--ink-muted)]">
                           {sec.generated_by === 'AI' ? t.badgeAi : t.badgeRule}
                         </span>
+                        {sec.removed && (
+                          <span className="rounded bg-[var(--bg-danger-badge)] px-2 py-0.5 text-[10px] font-semibold text-[var(--ink-danger)]">
+                            {sec.removed_reason || 'Removed'}
+                          </span>
+                        )}
                       </div>
                       <div className="flex shrink-0 items-center gap-2">
                         {hasBeenEdited && (
@@ -573,29 +960,104 @@ export function TwoPaneViewer({
                             {showOrig ? t.hideOriginalBtn : t.inspectOriginalBtn}
                           </button>
                         )}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingSecId(sec.section_id);
-                            setEditContent(sec.content);
-                            setEditReason('');
-                            setEditError(null);
-                          }}
-                          className="shrink-0 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-canvas)]"
-                        >
-                          {t.editBtn}
-                        </button>
+                        {!run.review_confirmed && !sec.removed && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingSecId(sec.section_id);
+                                setEditTitle(sec.title);
+                                setEditContent(sec.content);
+                                setEditReason('');
+                                setEditError(null);
+                              }}
+                              className="shrink-0 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-canvas)]"
+                            >
+                              {t.editBtn}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setRemoveSecTargetId(removeSecTargetId === sec.section_id ? null : sec.section_id);
+                                setRemoveSecReason('');
+                                setRemoveSecError(null);
+                              }}
+                              className="shrink-0 rounded border border-[var(--border-danger-soft)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--ink-danger)] hover:bg-[var(--bg-danger-soft)]"
+                            >
+                              {t.removeSectionBtn}
+                            </button>
+                          </>
+                        )}
+                        {!run.review_confirmed && sec.removed && (
+                          <button
+                            type="button"
+                            onClick={() => handleRestoreSection(sec.section_id)}
+                            className="shrink-0 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--brand-accent)] hover:bg-[var(--bg-subtle)]"
+                          >
+                            ↺ {t.restoreSectionBtn}
+                          </button>
+                        )}
                       </div>
                     </div>
 
+                    {removeSecTargetId === sec.section_id && !sec.removed && !run.review_confirmed && (
+                      <div className="space-y-2 rounded border border-[var(--border-danger-soft)] bg-[var(--bg-danger-soft)] p-2.5">
+                        <label htmlFor={`rm-sec-${sec.section_id}`} className="block text-[11px] font-semibold text-[var(--ink-danger)]">
+                          {t.removeReasonLabel}
+                        </label>
+                        <input
+                          id={`rm-sec-${sec.section_id}`}
+                          type="text"
+                          value={removeSecReason}
+                          placeholder={t.removeReasonPlaceholder}
+                          onChange={(e) => setRemoveSecReason(e.target.value)}
+                          className="w-full rounded border border-[var(--border-danger-soft)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs"
+                        />
+                        {removeSecError && <p role="alert" className="text-[11px] font-semibold text-[var(--ink-danger)]">{removeSecError}</p>}
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveSection(sec.section_id)}
+                            className="rounded bg-[var(--ink-danger)] px-3 py-1 text-xs font-semibold text-[var(--ink-on-primary)]"
+                          >
+                            {t.confirmRemoveSectionBtn}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setRemoveSecTargetId(null)}
+                            className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 text-xs text-[var(--ink-muted)]"
+                          >
+                            {t.cancelBtn}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
                     {showOrig && hasBeenEdited && (
                       <div className="rounded border border-[var(--border-amber-soft)] bg-[var(--bg-amber-soft)] p-2.5 text-xs text-[var(--ink-amber)]">
-                        <strong>{t.originalPreservedLabel}</strong> {sec.original_content}
+                        <strong>{t.originalPreservedLabel}</strong>{' '}
+                        {sec.original_title && sec.title !== sec.original_title ? `[${sec.original_title}] ` : ''}
+                        {sec.original_content}
                       </div>
                     )}
 
                     {isEditing ? (
                       <div className="space-y-2.5 rounded bg-[var(--bg-canvas)] p-3">
+                        <div>
+                          <label
+                            htmlFor={`edit-title-${sec.section_id}`}
+                            className="mb-1 block text-[11px] font-semibold text-[var(--ink-primary)]"
+                          >
+                            {t.editSectionTitleLabel}
+                          </label>
+                          <input
+                            id={`edit-title-${sec.section_id}`}
+                            type="text"
+                            value={editTitle}
+                            onChange={(e) => setEditTitle(e.target.value)}
+                            className="w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs text-[var(--ink-primary)]"
+                          />
+                        </div>
                         <div>
                           <label
                             htmlFor={`edit-text-${sec.section_id}`}
@@ -754,7 +1216,7 @@ export function TwoPaneViewer({
           </section>
         </div>
 
-        {/* RIGHT PANE: Source Evidence Viewer */}
+        {/* RIGHT PANE: Source Evidence OR Live PDF Studio Viewer */}
         <aside
           id="panel-source-pane"
           role="tabpanel"
@@ -762,10 +1224,38 @@ export function TwoPaneViewer({
           className={`rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 lg:sticky lg:top-[96px] ${
             mobilePane === 'draft' && !sourceExpanded ? 'hidden lg:block' : 'block'
           }`}
-          aria-label={t.rightPaneTitle}
+          aria-label={rightMode === 'pdf' ? t.pdfStudioTitle : t.rightPaneTitle}
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold text-[var(--brand-primary)]">{t.rightPaneTitle}</h2>
+            <div className="inline-flex overflow-hidden rounded border border-[var(--border-subtle)]" role="tablist" aria-label={t.rightPaneTitle}>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={rightMode === 'source'}
+                onClick={() => setRightMode('source')}
+                className={`px-3 py-1.5 text-xs font-semibold transition ${
+                  rightMode === 'source'
+                    ? 'bg-[var(--brand-accent)] text-[var(--ink-on-primary)]'
+                    : 'bg-[var(--bg-surface)] text-[var(--ink-muted)] hover:bg-[var(--bg-canvas)]'
+                }`}
+              >
+                {t.tabSourceViewer}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={rightMode === 'pdf'}
+                onClick={() => setRightMode('pdf')}
+                className={`border-l border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold transition ${
+                  rightMode === 'pdf'
+                    ? 'bg-[var(--brand-accent)] text-[var(--ink-on-primary)]'
+                    : 'bg-[var(--bg-surface)] text-[var(--ink-muted)] hover:bg-[var(--bg-canvas)]'
+                }`}
+              >
+                📄 {t.tabPdfStudio}
+              </button>
+            </div>
+
             <button
               type="button"
               onClick={() => setSourceExpanded((v) => !v)}
@@ -775,66 +1265,81 @@ export function TwoPaneViewer({
             </button>
           </div>
 
-          <div className="mt-2.5 flex flex-wrap gap-1.5 border-b border-[var(--border-subtle)] pb-2.5">
-            {run.files.map((f) => {
-              const isSelected = f.file_id === activeFileId;
-              return (
-                <button
-                  key={f.file_id}
-                  type="button"
-                  onClick={() => setActiveFileId(f.file_id)}
-                  className={`rounded border px-2.5 py-1 text-xs font-medium ${
-                    isSelected
-                      ? 'border-[var(--brand-accent)] bg-[var(--bg-subtle)] font-semibold text-[var(--brand-primary)]'
-                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-muted)]'
-                  }`}
-                >
-                  {f.file_name}
-                </button>
-              );
-            })}
-          </div>
-
-          {highlightRef && highlightRef.file_id === activeFileId ? (
-            <p className="mt-2.5 rounded bg-[var(--bg-amber-soft)] px-2.5 py-1.5 text-xs font-semibold text-[var(--ink-amber)]">
-              <span aria-hidden="true">↑ </span>
-              {t.anchorSyncedPrefix}: {LOCATION_LABELS[highlightRef.location_type]?.[locale] || highlightRef.location_type}{' '}
-              {highlightRef.location}
-            </p>
+          {rightMode === 'pdf' ? (
+            <div className="mt-3">
+              <PdfStudioPane
+                locale={locale}
+                run={run}
+                moduleDef={moduleDef}
+                activePersona={activePersona}
+                refreshTick={pdfRefreshTick}
+                onRunUpdated={notifyRunChanged}
+              />
+            </div>
           ) : (
-            <p className="mt-2.5 text-xs text-[var(--ink-muted)]">{t.noSourceSelected}</p>
-          )}
+            <>
+              <div className="mt-2.5 flex flex-wrap gap-1.5 border-b border-[var(--border-subtle)] pb-2.5">
+                {run.files.map((f) => {
+                  const isSelected = f.file_id === activeFileId;
+                  return (
+                    <button
+                      key={f.file_id}
+                      type="button"
+                      onClick={() => setActiveFileId(f.file_id)}
+                      className={`rounded border px-2.5 py-1 text-xs font-medium ${
+                        isSelected
+                          ? 'border-[var(--brand-accent)] bg-[var(--bg-subtle)] font-semibold text-[var(--brand-primary)]'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-muted)]'
+                      }`}
+                    >
+                      {f.file_name}
+                    </button>
+                  );
+                })}
+              </div>
 
-          <div
-            ref={sourceScrollerRef}
-            tabIndex={0}
-            className="mt-3 max-h-[60dvh] overflow-auto rounded border border-[var(--border-subtle)] bg-[var(--bg-paper)]"
-          >
-            {loadingFile ? (
-              <p className="p-4 text-xs text-[var(--ink-muted)]">{t.loadingPreview}</p>
-            ) : isPdfFile && activeFileMeta ? (
-              <iframe
-                key={`${activeFileMeta.file_id}-${highlightRef?.location || '1'}`}
-                title={activeFileMeta.file_name}
-                src={`${APP_CONFIG.apiBaseUrl}/api/runs/${run.run_id}/files/${activeFileMeta.file_id}#page=${
-                  highlightRef?.location_type === 'pdf_page' ? highlightRef.location : '1'
-                }`}
-                className="h-[58dvh] w-full border-0"
-              />
-            ) : filePreview?.kind === 'spreadsheet' && filePreview.sheets?.[0] ? (
-              <SpreadsheetSourceTable
-                fileId={activeFileId}
-                sheet={filePreview.sheets[0]}
-                highlightRef={highlightRef && highlightRef.file_id === activeFileId ? highlightRef : null}
-              />
-            ) : filePreview?.kind === 'text' ? (
-              <pre className="whitespace-pre-wrap p-4 font-mono text-xs text-[var(--ink-primary)]">{filePreview.text}</pre>
-            ) : (
-              <p className="p-4 text-xs text-[var(--ink-muted)]">
-                {t.immutableStored} ({activeFileMeta?.file_name})
-              </p>
-            )}
-          </div>
+              {highlightRef && highlightRef.file_id === activeFileId ? (
+                <p className="mt-2.5 rounded bg-[var(--bg-amber-soft)] px-2.5 py-1.5 text-xs font-semibold text-[var(--ink-amber)]">
+                  <span aria-hidden="true">↑ </span>
+                  {t.anchorSyncedPrefix}: {LOCATION_LABELS[highlightRef.location_type]?.[locale] || highlightRef.location_type}{' '}
+                  {highlightRef.location}
+                </p>
+              ) : (
+                <p className="mt-2.5 text-xs text-[var(--ink-muted)]">{t.noSourceSelected}</p>
+              )}
+
+              <div
+                ref={sourceScrollerRef}
+                tabIndex={0}
+                className="mt-3 max-h-[60dvh] overflow-auto rounded border border-[var(--border-subtle)] bg-[var(--bg-paper)]"
+              >
+                {loadingFile ? (
+                  <p className="p-4 text-xs text-[var(--ink-muted)]">{t.loadingPreview}</p>
+                ) : isPdfFile && activeFileMeta ? (
+                  <iframe
+                    key={`${activeFileMeta.file_id}-${highlightRef?.location || '1'}`}
+                    title={activeFileMeta.file_name}
+                    src={`${APP_CONFIG.apiBaseUrl}/api/runs/${run.run_id}/files/${activeFileMeta.file_id}#page=${
+                      highlightRef?.location_type === 'pdf_page' ? highlightRef.location : '1'
+                    }`}
+                    className="h-[58dvh] w-full border-0"
+                  />
+                ) : filePreview?.kind === 'spreadsheet' && filePreview.sheets?.[0] ? (
+                  <SpreadsheetSourceTable
+                    fileId={activeFileId}
+                    sheet={filePreview.sheets[0]}
+                    highlightRef={highlightRef && highlightRef.file_id === activeFileId ? highlightRef : null}
+                  />
+                ) : filePreview?.kind === 'text' ? (
+                  <pre className="whitespace-pre-wrap p-4 font-mono text-xs text-[var(--ink-primary)]">{filePreview.text}</pre>
+                ) : (
+                  <p className="p-4 text-xs text-[var(--ink-muted)]">
+                    {t.immutableStored} ({activeFileMeta?.file_name})
+                  </p>
+                )}
+              </div>
+            </>
+          )}
         </aside>
       </div>
 

@@ -1,15 +1,27 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import * as fs from 'fs';
 import * as path from 'path';
-import { getAiConfig, RunStatus } from '../config/app.config';
+import { RunStatus } from '../config/app.config';
 import { DraftSection, ParsedSheet, RunException, StorageService, StoredFileMeta } from '../storage/storage.service';
 import { computeBasicStats, computeRecallBalance, computeSpcAndCapability } from './deterministic-calc';
+
+const MODULE_TO_PIPELINE: Record<string, string> = {
+  module_1: 'pipeline_bmr_review',
+  module_2: 'pipeline_qc_coa',
+  module_3: 'pipeline_method_transfer',
+  module_4: 'pipeline_deviation_capa',
+  module_5: 'pipeline_sop_authoring',
+  module_6: 'pipeline_apqr',
+  module_7: 'pipeline_batch_recall',
+};
 
 export interface AiBridgeResponse {
   module_id: string;
   status: RunStatus;
   is_synthetic_data: boolean;
   template_version: string;
+  snapshot_id?: string;
+  ai_raw?: Record<string, unknown>;
   summary: {
     total_checks: number;
     deterministic_flags: number;
@@ -19,6 +31,37 @@ export interface AiBridgeResponse {
   draft_sections: Array<Omit<DraftSection, 'original_content'>>;
   exceptions: RunException[];
   audit_events: Array<{ action: string; timestamp: string; details: string }>;
+}
+
+interface RagRunResponse {
+  status?: string;
+  missing_inputs?: string[];
+  message?: string;
+  snapshot_id?: string;
+  pipeline_id?: string;
+  document_fields?: Record<string, unknown>;
+  field_completeness?: { filled?: number; expected?: number; missing?: number; missing_fields?: string[] };
+  facts_payload?: Array<{ tool?: string; tool_run_id?: string; result?: Record<string, unknown> }>;
+  exceptions?: Array<{
+    id?: string;
+    severity?: string;
+    section?: string;
+    rule?: string;
+    description?: string;
+    citation?: string;
+  }>;
+  citations?: Array<{
+    citation?: string;
+    doc_id?: string;
+    namespace?: string;
+    page?: number | null;
+    row_id?: string | null;
+    score?: number;
+    excerpt?: string;
+  }>;
+  draft_markdown?: string;
+  verification_passed?: boolean;
+  llm_used?: boolean;
 }
 
 @Injectable()
@@ -31,13 +74,183 @@ export class AiBridgeService {
     user: { id: string; name: string; role: string };
     files: StoredFileMeta[];
   }): Promise<AiBridgeResponse> {
-    const aiCfg = getAiConfig();
+    const aiCfg = this.storage.getAiRuntimeConfig();
 
     if (aiCfg.mode === 'live') {
       return this.callLiveAiService(aiCfg.baseUrl, params);
     }
 
     return this.buildMockResponse(params.moduleId, params.inputs, params.files);
+  }
+
+  async checkHealth(overrideUrl?: string) {
+    const cfg = this.storage.getAiRuntimeConfig();
+    const targetUrl = (overrideUrl || cfg.baseUrl || '').trim().replace(/\/+$/, '');
+    if (!targetUrl) {
+      return { ok: false, url: targetUrl, statusCode: 0, error: 'Empty AI base URL' };
+    }
+    try {
+      const res = await fetch(`${targetUrl}/health`, {
+        method: 'GET',
+        signal: AbortSignal.timeout(45000),
+      });
+      const payload = await res.json().catch(() => ({}));
+      return { ok: res.ok, url: targetUrl, statusCode: res.status, payload };
+    } catch (err) {
+      return {
+        ok: false,
+        url: targetUrl,
+        statusCode: 0,
+        error: err instanceof Error ? err.message : 'Network error',
+      };
+    }
+  }
+
+  async notifySignOff(
+    snapshotId: string | undefined,
+    actor: { id: string; name: string; role: string },
+  ): Promise<{ synced: boolean; error?: string }> {
+    const cfg = this.storage.getAiRuntimeConfig();
+    if (cfg.mode !== 'live' || !snapshotId) {
+      return { synced: false };
+    }
+    try {
+      const res = await fetch(`${cfg.baseUrl}/sign-off`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          snapshot_id: snapshotId,
+          actor_id: actor.id,
+          actor_role: actor.role === 'PHARMACIST_TECHNICAL_DIRECTOR' ? 'QP' : actor.role,
+        }),
+        signal: AbortSignal.timeout(6000),
+      });
+      return { synced: res.ok };
+    } catch (err) {
+      return { synced: false, error: err instanceof Error ? err.message : 'Network error' };
+    }
+  }
+
+  private buildPipelinePayloadInputs(
+    moduleId: string,
+    rawInputs: Record<string, string>,
+    files: StoredFileMeta[],
+  ): Record<string, unknown> {
+    const out: Record<string, unknown> = { ...rawInputs };
+    const batchNumber =
+      rawInputs.batch_id ||
+      rawInputs.batch_ids ||
+      rawInputs.affected_batch_ids ||
+      rawInputs.batch_number ||
+      'LOT-2026-089';
+
+    if (moduleId === 'module_1' || moduleId === 'module_2' || moduleId === 'module_4' || moduleId === 'module_7') {
+      out.batch_number = batchNumber;
+    }
+    if (moduleId === 'module_6') {
+      const start = rawInputs.review_period_start || '2026-01-01';
+      const end = rawInputs.review_period_end || '2026-12-31';
+      out.review_period = `${start} to ${end}`;
+    }
+    if (moduleId === 'module_7' && rawInputs.anpp_severity_level) {
+      out.severity_class = rawInputs.anpp_severity_level;
+    }
+
+    // Forward deterministic numbers extracted from uploaded CSV/XLSX if present
+    const sheet = files[0] ? this.parsePrimarySheet(files[0]) : null;
+    if (sheet) {
+      const headers = sheet.headers.map((h) => h.toLowerCase());
+      if (moduleId === 'module_1') {
+        const yieldRow = sheet.rows.find((r) => r.cells.join(' ').toLowerCase().includes('rendement'));
+        const qtyRow = sheet.rows.find((r) => r.cells.join(' ').toLowerCase().includes('input_qty'));
+        const activeRow = sheet.rows.find((r) => r.cells.join(' ').toLowerCase().includes('pese'));
+        if (qtyRow) {
+          out.input_qty = parseFloat(qtyRow.cells[1] || '100') || 100;
+        }
+        if (yieldRow) {
+          const pct = parseFloat(yieldRow.cells[3] || '');
+          if (Number.isFinite(pct) && out.input_qty === undefined) {
+            out.input_qty = 100;
+            out.output_qty = pct;
+            out.waste_qty = Number((100 - pct).toFixed(2));
+          }
+        } else if (activeRow && out.input_qty === undefined) {
+          const outQty = parseFloat(activeRow.cells[3] || '');
+          const inQty = parseFloat(activeRow.cells[2] || '') || 100;
+          if (Number.isFinite(outQty) && Number.isFinite(inQty) && inQty > 0) {
+            out.input_qty = inQty;
+            out.output_qty = outQty;
+            out.waste_qty = Number(Math.max(0, inQty - outQty).toFixed(2));
+          }
+        }
+      } else if (moduleId === 'module_2') {
+        const colIdx = headers.findIndex((h) => h.includes('result') || h.includes('value') || h.includes('measured'));
+        const specIdx = headers.findIndex((h) => h.includes('spec') || h.includes('limit') || h.includes('norm'));
+        const rowsWithVal = sheet.rows
+          .map((r) => ({ row: r, val: parseFloat(r.cells[colIdx >= 0 ? colIdx : 2] || '') }))
+          .filter((item) => Number.isFinite(item.val));
+        if (rowsWithVal.length > 0) {
+          const target = rowsWithVal[rowsWithVal.length - 1];
+          if (out.measured === undefined) out.measured = target.val;
+          if (specIdx >= 0 && out.spec_min === undefined && out.spec_max === undefined) {
+            const specText = String(target.row.cells[specIdx] || '');
+            const rangeMatch = specText.match(/(\d+(?:\.\d+)?)\s*[-–]\s*(\d+(?:\.\d+)?)/);
+            const gteMatch = specText.match(/>=?\s*(\d+(?:\.\d+)?)/);
+            if (rangeMatch) {
+              out.spec_min = parseFloat(rangeMatch[1]);
+              out.spec_max = parseFloat(rangeMatch[2]);
+            } else if (gteMatch) {
+              out.spec_min = parseFloat(gteMatch[1]);
+              out.spec_max = 100;
+            }
+          }
+          if (out.spec_min === undefined) out.spec_min = 95.0;
+          if (out.spec_max === undefined) out.spec_max = 105.0;
+        }
+      } else if (moduleId === 'module_3') {
+        const origIdx = headers.findIndex((h) => h.includes('orig') || h.includes('dz-01') || h.includes('send'));
+        const recvIdx = headers.findIndex((h) => h.includes('recv') || h.includes('receiv') || h.includes('dz-02'));
+        if (origIdx >= 0 && recvIdx >= 0) {
+          const oVals = sheet.rows.map((r) => parseFloat(r.cells[origIdx] || '')).filter((n) => Number.isFinite(n));
+          const rVals = sheet.rows.map((r) => parseFloat(r.cells[recvIdx] || '')).filter((n) => Number.isFinite(n));
+          if (oVals.length > 0) out.originating_vals = oVals;
+          if (rVals.length > 0) out.receiving_vals = rVals;
+        }
+      } else if (moduleId === 'module_6') {
+        const assayIdx = headers.findIndex((h) => h.includes('assay') || h.includes('potency') || h.includes('value'));
+        const vals = sheet.rows
+          .map((r) => parseFloat(r.cells[assayIdx >= 0 ? assayIdx : 2] || ''))
+          .filter((n) => Number.isFinite(n));
+        if (vals.length > 0) {
+          out.values = vals;
+          out.lsl = 95.0;
+          out.usl = 105.0;
+        }
+      } else if (moduleId === 'module_7') {
+        const shipIdx = headers.findIndex((h) => h.includes('ship') || h.includes('dist') || h.includes('qty'));
+        const retIdx = headers.findIndex((h) => h.includes('return') || h.includes('retour'));
+        const totalShipped =
+          shipIdx >= 0
+            ? sheet.rows.reduce((acc, r) => acc + (parseFloat(r.cells[shipIdx] || '') || 0), 0)
+            : 0;
+        const totalReturned =
+          retIdx >= 0
+            ? sheet.rows.reduce((acc, r) => acc + (parseFloat(r.cells[retIdx] || '') || 0), 0)
+            : 0;
+        const qNum = parseFloat(rawInputs.quarantined_units || '') || 0;
+        if (out.produced === undefined && (totalShipped > 0 || qNum > 0)) {
+          out.produced = totalShipped + qNum;
+          out.in_house = qNum;
+          out.returned = totalReturned;
+          out.quarantined = qNum;
+          out.destroyed = 0;
+        } else if (Number.isFinite(qNum)) {
+          out.quarantined = qNum;
+        }
+      }
+    }
+
+    return out;
   }
 
   private async callLiveAiService(
@@ -49,19 +262,18 @@ export class AiBridgeService {
       files: StoredFileMeta[];
     },
   ): Promise<AiBridgeResponse> {
-    const formData = new FormData();
-    formData.append('inputs', JSON.stringify(params.inputs));
-    formData.append('user', JSON.stringify(params.user));
+    const pipelineId = MODULE_TO_PIPELINE[params.moduleId] || 'pipeline_bmr_review';
+    const mappedInputs = this.buildPipelinePayloadInputs(params.moduleId, params.inputs, params.files);
 
-    for (const fileMeta of params.files) {
-      const buf = fs.readFileSync(fileMeta.stored_path);
-      const blob = new Blob([buf], { type: fileMeta.mime_type || 'application/octet-stream' });
-      formData.append('files[]', blob, fileMeta.file_name);
-    }
-
-    const response = await fetch(`${baseUrl}/ai/run/${encodeURIComponent(params.moduleId)}`, {
+    const response = await fetch(`${baseUrl}/run`, {
       method: 'POST',
-      body: formData,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        pipeline_id: pipelineId,
+        inputs: mappedInputs,
+        actor_id: params.user.id,
+        actor_role: params.user.role,
+      }),
     });
 
     if (!response.ok) {
@@ -69,7 +281,207 @@ export class AiBridgeService {
       throw new Error(`Live AI service returned ${response.status}: ${body}`);
     }
 
-    return (await response.json()) as AiBridgeResponse;
+    const raw = (await response.json()) as RagRunResponse;
+    if (raw.status === 'VALIDATION_FAILED') {
+      throw new BadRequestException(
+        `AI pipeline rejected missing inputs: ${(raw.missing_inputs || []).join(', ') || raw.message}`,
+      );
+    }
+
+    return this.adaptRagResponseToPharmaDoss(params.moduleId, params.files, raw);
+  }
+
+  adaptRagResponseToPharmaDoss(
+    moduleId: string,
+    files: StoredFileMeta[],
+    raw: RagRunResponse,
+  ): AiBridgeResponse {
+    const now = new Date().toISOString();
+    const fallbackFile = files[0] || {
+      file_id: 'file_001',
+      file_name: 'rag_corpus_evidence.pdf',
+    };
+
+    const mappedCitations = (raw.citations || []).map((cit, idx) => ({
+      citation_id: `cit_ai_${idx + 1}`,
+      label: cit.citation || cit.doc_id || `Ref ${idx + 1}`,
+      source_ref: {
+        file_id: fallbackFile.file_id,
+        file_name: cit.doc_id || fallbackFile.file_name,
+        location_type: (cit.page != null ? 'pdf_page' : 'row') as 'pdf_page' | 'row',
+        location: cit.page != null ? String(cit.page) : String(cit.row_id || idx + 1),
+        bounding_box: null,
+      },
+    }));
+
+    const fieldRows = Object.entries(raw.document_fields || {}).map(([k, v]) => [
+      k,
+      v === null || v === undefined ? '[MISSING DATA - PHARMACIST INPUT REQUIRED]' : typeof v === 'object' ? JSON.stringify(v) : String(v),
+    ]);
+    const completeness = raw.field_completeness || { filled: fieldRows.length, expected: fieldRows.length, missing: 0 };
+
+    const factRows = (raw.facts_payload || []).map((f) => [
+      String(f.tool || 'deterministic_tool'),
+      String(f.tool_run_id || 'N/A'),
+      JSON.stringify(f.result || {}),
+    ]);
+
+    // Parse Markdown pipe-tables out of draft_markdown into real structured tables & clean prose
+    const cleanedMarkdown = (raw.draft_markdown || '')
+      .replace(/batch approved/gi, 'review pending pharmacist gate')
+      .replace(/batch released/gi, 'disposition outside system scope');
+
+    const { prose: parsedProse, tables: parsedMdTables } = this.extractMarkdownTables(cleanedMarkdown);
+
+    const citationRows = (raw.citations || []).map((cit, idx) => [
+      cit.citation || `Ref ${idx + 1}`,
+      cit.doc_id || fallbackFile.file_name,
+      cit.page != null ? `p.${cit.page}` : `row ${cit.row_id || idx + 1}`,
+      cit.score != null ? cit.score.toFixed(2) : '-',
+      cit.excerpt || '',
+    ]);
+
+    const sections: Array<Omit<DraftSection, 'original_content'>> = [
+      {
+        section_id: 'sec_live_narrative',
+        title: `Live RAG Dossier Synthesis (${raw.pipeline_id || moduleId})`,
+        generated_by: 'AI',
+        verified: false,
+        content: parsedProse || '[MISSING DATA - PHARMACIST INPUT REQUIRED]',
+        tables: parsedMdTables,
+        charts: [],
+        citations: mappedCitations,
+      },
+      {
+        section_id: 'sec_live_fields',
+        title: `Structured Document Fields & Completeness (${completeness.filled ?? 0}/${completeness.expected ?? 0})`,
+        generated_by: 'DETERMINISTIC',
+        verified: (completeness.missing ?? 0) === 0,
+        content: `Snapshot ${raw.snapshot_id || 'N/A'} — Filled: ${completeness.filled ?? 0}, Expected: ${completeness.expected ?? 0}, Missing: ${completeness.missing ?? 0}.`,
+        tables: fieldRows.length > 0 ? [{ headers: ['Field Key', 'Extracted Value'], rows: fieldRows }] : [],
+        charts: [],
+        citations: [],
+      },
+      {
+        section_id: 'sec_live_facts',
+        title: 'Deterministic Verification Facts Payload',
+        generated_by: 'DETERMINISTIC',
+        verified: true,
+        content: `Executed ${factRows.length} deterministic calculation tool(s) prior to RAG synthesis.`,
+        tables: [
+          ...(factRows.length > 0 ? [{ headers: ['Tool', 'Tool Run ID', 'Result'], rows: factRows }] : []),
+          ...(citationRows.length > 0
+            ? [{ headers: ['Citation', 'Doc ID', 'Location', 'Score', 'Excerpt'], rows: citationRows }]
+            : []),
+        ],
+        charts: [],
+        citations: [],
+      },
+    ];
+
+    const exceptions: RunException[] = (raw.exceptions || []).map((ex, idx) => {
+      const sevUpper = String(ex.severity || 'MEDIUM').toUpperCase();
+      const mappedSeverity: 'HIGH' | 'MEDIUM' | 'LOW' =
+        sevUpper === 'CRITICAL' || sevUpper === 'HIGH'
+          ? 'HIGH'
+          : sevUpper === 'LOW' || sevUpper === 'MINOR'
+          ? 'LOW'
+          : 'MEDIUM';
+
+      return {
+        exception_id: ex.id || `exp_live_${idx + 1}`,
+        source_engine: ex.citation?.includes('source') ? 'AI' : 'DETERMINISTIC',
+        severity: mappedSeverity,
+        category: ex.rule || 'VERIFICATION_FLAG',
+        title: `${ex.rule || 'Rule Flag'} (${ex.section || 'dossier'})`,
+        description: ex.description || 'Verification check flagged by live pipeline.',
+        suggested_action: `Verify cited evidence ${ex.citation || ''} before Sign-Off.`,
+        verified: false,
+        source_ref: mappedCitations[0]?.source_ref || {
+          file_id: fallbackFile.file_id,
+          file_name: fallbackFile.file_name,
+          location_type: 'row',
+          location: '1',
+          bounding_box: null,
+        },
+      };
+    });
+
+    const missingCount = completeness.missing ?? 0;
+    const isBlocked = exceptions.length > 0 || raw.status === 'Draft Blocked - Verification Failed' || missingCount > 0;
+
+    return {
+      module_id: moduleId,
+      status: isBlocked ? 'Exceptions Detected' : 'Draft Ready for QA Review',
+      is_synthetic_data: true,
+      template_version: `RAG-v2 (${raw.snapshot_id || 'live'})`,
+      snapshot_id: raw.snapshot_id,
+      ai_raw: raw as unknown as Record<string, unknown>,
+      summary: {
+        total_checks: factRows.length + fieldRows.length,
+        deterministic_flags: exceptions.filter((e) => e.source_engine === 'DETERMINISTIC').length,
+        ai_flags: exceptions.filter((e) => e.source_engine === 'AI').length,
+        missing_data_count: missingCount,
+      },
+      draft_sections: sections,
+      exceptions,
+      audit_events: [
+        {
+          action: 'AI_DRAFT_GENERATED',
+          timestamp: now,
+          details: `Live AI pipeline ${raw.pipeline_id} (${raw.snapshot_id}) completed via ${this.storage.getAiRuntimeConfig().baseUrl} (llm_used=${Boolean(raw.llm_used)}, verification_passed=${Boolean(raw.verification_passed)}).`,
+        },
+      ],
+    };
+  }
+
+  private extractMarkdownTables(md: string): { prose: string; tables: Array<{ headers: string[]; rows: string[][] }> } {
+    const lines = md.split(/\r?\n/);
+    const tables: Array<{ headers: string[]; rows: string[][] }> = [];
+    const proseLines: string[] = [];
+
+    const splitCells = (line: string) =>
+      line
+        .trim()
+        .replace(/^\|/, '')
+        .replace(/\|$/, '')
+        .split('|')
+        .map((c) => c.trim().replace(/\*\*([^*]+)\*\*/g, '$1').replace(/`([^`]+)`/g, '$1'));
+
+    const isSepRow = (line: string) => /^\|?(\s*:?-{2,}:?\s*\|)+\s*:?-{0,}:?\s*\|?$/.test(line.trim());
+
+    let i = 0;
+    while (i < lines.length) {
+      const cur = lines[i];
+      const next = lines[i + 1];
+      if (cur && next && cur.includes('|') && isSepRow(next)) {
+        const headers = splitCells(cur);
+        const rows: string[][] = [];
+        i += 2;
+        while (i < lines.length && lines[i].includes('|') && lines[i].trim().startsWith('|')) {
+          const rCells = splitCells(lines[i]);
+          while (rCells.length < headers.length) rCells.push('');
+          rows.push(rCells.slice(0, headers.length));
+          i += 1;
+        }
+        if (headers.length > 0 && rows.length > 0) {
+          tables.push({ headers, rows });
+        }
+        continue;
+      }
+      proseLines.push(
+        cur
+          .replace(/^#{1,6}\s+/, '')
+          .replace(/\*\*([^*]+)\*\*/g, '$1')
+          .replace(/`([^`]+)`/g, '$1'),
+      );
+      i += 1;
+    }
+
+    return {
+      prose: proseLines.join('\n').replace(/\n{3,}/g, '\n\n').trim(),
+      tables,
+    };
   }
 
   private parsePrimarySheet(primaryFile: { file_name: string; stored_path?: string }): ParsedSheet | null {

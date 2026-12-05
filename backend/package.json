@@ -7,7 +7,7 @@
     "build": "nest build",
     "start": "node dist/main",
     "start:dev": "nest start --watch",
-    "test": "node --test dist/ai-bridge/deterministic-calc.test.js"
+    "test": "node --test dist/ai-bridge/deterministic-calc.test.js dist/runs/runs-studio.test.js"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.0",

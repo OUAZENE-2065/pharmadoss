@@ -37,10 +37,15 @@ export interface SourceRef {
 export interface DraftSection {
   section_id: string;
   title: string;
+  original_title?: string;
   generated_by: 'DETERMINISTIC' | 'AI';
   verified: boolean;
   content: string;
   original_content: string;
+  custom?: boolean;
+  removed?: boolean;
+  removed_reason?: string;
+  removed_at?: string;
   edit_history?: Array<{
     edited_at: string;
     user_id: string;
@@ -48,9 +53,12 @@ export interface DraftSection {
     user_role: string;
     previous_content: string;
     new_content: string;
+    previous_title?: string;
+    new_title?: string;
     reason: string;
   }>;
   tables: Array<{ headers: string[]; rows: string[][] }>;
+  original_tables?: Array<{ headers: string[]; rows: string[][] }>;
   charts: Array<Record<string, unknown>>;
   citations: Array<{
     citation_id: string;
@@ -85,6 +93,22 @@ export interface StoredFileMeta {
   uploaded_at: string;
 }
 
+export type PdfFontFamily = 'Helvetica' | 'Times-Roman' | 'Courier';
+
+export interface PdfStyleConfig {
+  presetId?: 'pharma_teal' | 'clinical_navy' | 'audit_slate' | 'custom';
+  primaryColor: string;
+  accentColor: string;
+  textColor: string;
+  fontFamily: PdfFontFamily;
+  fontSize: 9 | 10 | 11;
+  headerTitle: string;
+  footerText: string;
+  tableDensity: 'comfortable' | 'compact';
+  showSyntheticWatermark: boolean;
+  includeAuditTrail: boolean;
+}
+
 export interface RunRecord {
   run_id: string;
   module_id: string;
@@ -103,9 +127,15 @@ export interface RunRecord {
   };
   draft_sections: DraftSection[];
   exceptions: RunException[];
+  pdf_style?: PdfStyleConfig;
   review_confirmed: boolean;
   signed_by?: { id: string; name: string; role: string };
   signed_at?: string;
+  archived?: boolean;
+  archived_at?: string;
+  archived_reason?: string;
+  last_saved_at?: string;
+  last_saved_path?: string;
 }
 
 export interface AuditEventRecord {
@@ -133,4 +163,17 @@ export interface FilePreviewResponse {
   sha256: string;
   sheets?: ParsedSheet[];
   text?: string;
+}
+
+export interface SavedJsonFileInfo {
+  fileName: string;
+  fullPath: string;
+  sizeBytes: number;
+  updatedAt: string;
+}
+
+export interface StorageConfigResponse {
+  saveDir: string;
+  defaultSaveDir: string;
+  files: SavedJsonFileInfo[];
 }

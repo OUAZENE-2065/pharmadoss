@@ -14,6 +14,9 @@ interface ModuleSidebarProps {
   onSelectRun: (runId: string) => void;
   mobileOpen: boolean;
   onCloseMobile: () => void;
+  includeArchived: boolean;
+  onToggleArchived: (next: boolean) => void;
+  onRestoreRun: (runId: string) => void;
 }
 
 export function ModuleSidebar({
@@ -26,6 +29,9 @@ export function ModuleSidebar({
   onSelectRun,
   mobileOpen,
   onCloseMobile,
+  includeArchived,
+  onToggleArchived,
+  onRestoreRun,
 }: ModuleSidebarProps) {
   const t = I18N[locale];
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -94,21 +100,32 @@ export function ModuleSidebar({
       </div>
 
       <div className="border-t border-[var(--border-on-primary)] pt-4">
-        <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-on-primary-muted)]">
-          {t.recentRunsHeader}
-        </p>
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-on-primary-muted)]">
+            {t.recentRunsHeader}
+          </p>
+          <label className="inline-flex cursor-pointer items-center gap-1 text-[10px] text-[var(--ink-on-primary-muted)]">
+            <input
+              type="checkbox"
+              checked={includeArchived}
+              onChange={(e) => onToggleArchived(e.target.checked)}
+              className="h-3 w-3"
+            />
+            <span>{t.showArchivedToggle}</span>
+          </label>
+        </div>
         {runs.length === 0 ? (
           <p className="text-xs text-[var(--ink-on-primary-muted)]">{t.noRunsYet}</p>
         ) : (
           <ul className="space-y-1.5">
-            {runs.slice(0, 8).map((r) => {
+            {runs.slice(0, 10).map((r) => {
               const isActive = r.run_id === activeRunId;
               const unresolved = r.exceptions.filter((e) => !e.verified).length;
               const localizedStatus = r.review_confirmed
                 ? t.reviewConfirmedBadge
                 : STATUS_LABELS[r.status]?.[locale] || r.status;
               return (
-                <li key={r.run_id}>
+                <li key={r.run_id} className="space-y-1">
                   <button
                     type="button"
                     onClick={() => {
@@ -132,9 +149,18 @@ export function ModuleSidebar({
                       </span>
                     </div>
                     <div className="truncate text-[10px] text-[var(--ink-on-primary-muted)]">
-                      {localizedStatus}
+                      {r.archived ? `[Archived] ${localizedStatus}` : localizedStatus}
                     </div>
                   </button>
+                  {r.archived && (
+                    <button
+                      type="button"
+                      onClick={() => onRestoreRun(r.run_id)}
+                      className="w-full rounded border border-[var(--border-on-primary)] px-2 py-0.5 text-[10px] font-semibold text-[var(--ink-on-primary-accent)] hover:bg-[var(--brand-primary-hover)]"
+                    >
+                      ↺ {t.restoreRunBtn}
+                    </button>
+                  )}
                 </li>
               );
             })}

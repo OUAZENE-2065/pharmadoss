@@ -52,6 +52,6 @@ export const APP_CONFIG = {
 
 export function getAiConfig() {
   const mode = process.env.AI_MODE === 'live' ? 'live' : 'mock';
-  const baseUrl = (process.env.AI_BASE_URL || 'http://localhost:8000').replace(/\/+$/, '');
+  const baseUrl = (process.env.AI_BASE_URL || 'https://kodikos-kukm.onrender.com').replace(/\/+$/, '');
   return { mode, baseUrl };
 }
