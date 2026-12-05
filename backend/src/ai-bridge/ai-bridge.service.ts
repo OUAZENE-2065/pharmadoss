@@ -407,7 +407,12 @@ export class AiBridgeService {
       };
     });
 
-    const missingCount = completeness.missing ?? 0;
+    const missingRaw = completeness.missing as unknown;
+    const missingCount = Array.isArray(missingRaw)
+      ? missingRaw.length
+      : typeof missingRaw === 'number' && Number.isFinite(missingRaw)
+      ? missingRaw
+      : 0;
     const isBlocked = exceptions.length > 0 || raw.status === 'Draft Blocked - Verification Failed' || missingCount > 0;
 
     return {
