@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: pharmadoss-backend
+    runtime: node
+    plan: free
+    buildCommand: cd backend && npm install && npm run build
+    startCommand: cd backend && npm run start
+    healthCheckPath: /api/config
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      - key: AI_MODE
+        value: live
+      - key: AI_BASE_URL
+        value: https://kodikos-kukm.onrender.com
+      - key: CORS_ORIGIN
+        value: "*"

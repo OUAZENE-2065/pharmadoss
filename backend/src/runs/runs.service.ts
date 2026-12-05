@@ -90,9 +90,14 @@ export class RunsService {
       throw new NotFoundException(`No sample file configured for ${moduleId}`);
     }
     const fileName = mod.sampleFiles[0];
-    const samplePath = path.resolve(process.cwd(), '..', 'sample-data', fileName);
-    if (!fs.existsSync(samplePath)) {
-      throw new NotFoundException(`Sample file ${fileName} not found at ${samplePath}`);
+    const candidates = [
+      path.resolve(process.cwd(), '..', 'sample-data', fileName),
+      path.resolve(process.cwd(), 'sample-data', fileName),
+      path.resolve(__dirname, '..', '..', '..', 'sample-data', fileName),
+    ];
+    const samplePath = candidates.find((p) => fs.existsSync(p));
+    if (!samplePath) {
+      throw new NotFoundException(`Sample file ${fileName} not found in sample-data/`);
     }
     return {
       fileName,
